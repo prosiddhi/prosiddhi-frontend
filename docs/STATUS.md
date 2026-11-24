@@ -1,253 +1,278 @@
 # ProSiddhi — Status
 
-**Updated 2026-10-05.** This is the one page that says where the project stands.
+**Updated 2026-11-23.** This is the one page that says where the project stands.
 Where it and Jira disagree, check both and fix the wrong one the same day.
+Day-to-day items live in the tracker: `../../PROSIDDHI-TRACKER.md`.
 
-**How this page was checked:** the Jira R1 board (PJP, board 34) on 4 Oct,
-written updates from every team member on 5 Oct, the git history of all four
-repos, and a live probe of production on 4 Oct.
+**What changed since 17 Oct:**
+- **22 Oct — launched.** Staging and production moved to **Google Cloud**, and the
+  website went live.
+- **3 Nov — the Android app is live on Google Play** (India, `1.0.0 (3)`). Managed
+  publishing is on (9 Nov).
+- **11 Nov** — all 5 findings of pen-test Report 01 fixed and live; the sign-in token no
+  longer sits in browser storage.
+- **19–20 Nov — report / block / suspend (R1-10) merged** on the backend (19 Nov), the
+  admin console and the website (20 Nov). It is on staging; production after the testing
+  team signs off.
+- **19 Nov — the iPhone launch (26 Nov) has both Google sign-in and Sign in with Apple.**
 
-The full history up to 4 Oct (every bug, every fix, every commit) is in
+**Next: the iPhone app on 26 Nov.**
+
+The full history up to 4 Oct is in
 [`_archive/STATUS-history-to-2026-10-04.md`](_archive/STATUS-history-to-2026-10-04.md).
-Look there for detail. Keep this page short.
+Keep this page short.
 
 ---
 
 ## 1. In one paragraph
 
-**The product is built.** All the features for Release 1 are done on the
-backend, the website and most of the mobile app, and QA has tested what was
-delivered. **What stands between us and launch is not features.** It is
-four things: the move to Google Cloud (started late), the outside approvals
-(D-U-N-S for the Play Store, the rest of DLT for SMS), the admin console
-(no work since 15 Sep), and a final round of testing on the frozen build.
+**The product is live.** The website launched on 22 Oct on Google Cloud. The Android app
+has been on Google Play (India) since 3 Nov. The next goal is **the iPhone app on
+26 Nov**. Apple expects report and block in apps where people contact each other, so
+report / block / suspend (R1-10) comes first: it is built on the backend, the admin
+console and the website, and is on staging; the app screens are on the mobile devs'
+branches. The iPhone app itself is set up on the Mac and waits on Apple's approval of our
+developer account, the Firebase and Google set-up for iPhone, and two backend tasks:
+Sign in with Apple (B-7) and a sign-in for Apple's reviewer (B-9).
 
 ## 2. Dates
 
 | Date | What |
 |---|---|
-| **10 Oct (Fri)** | Proposed **code freeze** — web, admin, backend |
-| **11 Oct (Sat)** | Proposed **mobile build freeze** |
-| **13 Oct (Mon)** | Submit the Android app to Google Play (review takes up to 7 days) |
-| **21 Oct (Tue)** | **Release 1 launch** |
+| 22 Oct | ✅ **Release 1 launch** — website live on Google Cloud |
+| 3 Nov | ✅ Android app live on Google Play (India) |
+| **26 Nov** | **iPhone app** (target) — with Google sign-in and Sign in with Apple |
 | Jan 2027 | Release 2 |
 | Mar 2027 | Release 3 |
 
-The R1 plan had the Google Cloud cutover on **6 Oct** and Go/No-Go on
-**12 Oct**. Both will move. The new dates depend on when Google Cloud staging
-is ready (ask Nayan).
+The Apple developer account has been in Apple's review since 11 Nov. Nothing on Apple's
+side (app record, notification key, TestFlight, App Store page, submission) can start
+before it is approved.
 
 ## 3. Where each part stands
 
 ### Production today
-Live on HTTPS: `https://prosiddhi.com` (website), `https://api.prosiddhi.com`
-(API), `https://admin.prosiddhi.com` (admin console). All three still run on the
-**old server** (`103.225.224.149`), not Google Cloud. The API reports
-`environment: development` — deliberate, see `deploy-checklist.md`.
-The API restarted around 28 Sep. **Which backend commit and which SQL folders
-are on production is not recorded** — ask Asrar.
+Live on HTTPS: `https://prosiddhi.com`, `https://api.prosiddhi.com`,
+`https://admin.prosiddhi.com` — on **Google Cloud** since 22 Oct. Staging:
+`api-stg.prosiddhi.com` / `app-stg.prosiddhi.com`. Report / block is on staging and not
+yet on production (`/api/v1/blocks` answers 401 on staging, 404 on production — checked
+23 Nov). The API reports `environment: development` — deliberate, see
+`deploy-checklist.md`.
 
-### Backend — Asrar, Prabhjot — mostly done
-- **Done (9 tickets):** safe sign-in, no codes in replies (R1-BE-01) ·
-  account deletion + admin password reset (BE-02) · SMS + WhatsApp built
-  behind switches, with consent and notification preferences (BE-03) · one
-  API contract (BE-04) · live-money fixes, invoices emailed (BE-05) · ready
-  for many copies on Google Cloud (BE-06) · logging with masked personal data
-  (BE-08) · migration tracking, unsafe commands removed (BE-10) · first
-  automated tests, 37 of 37 pass (BE-11).
-- **Left:** **R1-BE-09 security hardening** (Asrar, starting this week —
-  do the token-library upgrade and hashed codes first; they carry the risk).
-- **Moved out of R1 (5 Oct):** R1-BE-07 queue. Launch sends email only;
-  WhatsApp bulk needs the queue and is off until Meta approves anyway.
-- **Waiting on others:** Redis + Google Cloud to test on staging; live
-  Razorpay keys; the SQL migrations run on the real database at deploy.
+### Hosting — Google Cloud (Nayan, Noor)
+- **Cutover done 22 Oct:** staging and production both run on Google Cloud, region
+  **asia-south1 (Mumbai)**. Production project `prosiddhi-prod-510106`; outgoing IP
+  **`34.180.50.254`** (the one MSG91 must allow).
+- **Built:** Cloud Run (api, web, admin, migrate), Cloud SQL (Postgres), Redis, Cloud
+  Storage, Artifact Registry, Secret Manager, external HTTPS load balancer. TLS 1.0 and
+  1.1 switched off (11 Nov).
+- **Deploys:** `npm run db:migrate` — never `prisma db push`. Report / block adds
+  2 migrations.
+- **Open (tracker):** switch on the nightly clean-up jobs, `RUN_SCHEDULER` (R1-2) ·
+  remove `ALLOW_WEAK_PAYMENT_SECRETS` (R1-22) · check real client addresses behind the
+  load balancer (R1-23) · write the setup as code (R2-16).
+- Log, backup and bucket settings:
+  [`compliance/devops-retention-settings.md`](compliance/devops-retention-settings.md).
+  `DEPLOY.md` still describes the old single server.
 
-### Website (portal) — Bharath — done, one ticket left
-- **Done:** web sign-in for R1 (R1-POR-01) · back in step with the backend
-  (POR-03) · launch polish (POR-04) · WhatsApp consent · forced password
-  change after an admin reset (1 Oct).
-- **Left: R1-POR-02 — pages Google Play needs** (now Bharath, was Nazir).
-  There is no `/delete-account` page and no `/help` page yet. Also: notification
-  settings, privacy-policy updates, the 48-hour / 36-hour promises.
-  **This blocks the Play submission.** It needs the values in R1-PM-01 first.
-- **Small, known:** `legal.ts` has an empty GSTIN and registered office; the
-  support email is the placeholder `biz-ops@azkashine.com`; no support phone.
+### Backend — Asrar, Prabhjot
+- **Done:** R1-BE-01 … 06, 08 … 12 — incl. **R1-BE-09 hardening** and **R1-BE-12
+  mandatory OTP** (PJP-281). Also in R1: state/city system, `CHAT_ENABLED` and
+  `EMPLOYER_CONTACT_VISIBLE` switches (both off), legal work (consent records, employer
+  data allow-list, trimmed payment data, **Download my data** `GET /me/export`).
+- **Report / block / suspend (R1-10), tasks B-1 … B-6 — merged 19 Nov** (PR #29,
+  `f5bb5ae`). The task doc `docs/tasks/backend-2026-11-17-report-block.md` (`bc1968e`)
+  holds decisions D-1 … D-18. Deploy needs `npm run db:migrate` (2 new migrations). On
+  staging; production after the testing team signs off.
+- **Still open (Asrar):** tests for B-2 … B-5 · **B-9** reviewer sign-in · **B-7** Sign in
+  with Apple (both needed before the App Store submission) · the 19 Nov decisions
+  D-14 … D-17. B-8 waits on Google sign-in running on the iPhone.
+- **Moved to Release 2:** R1-BE-07 queue.
 
-### Admin console — Prabhjot (from 5 Oct) — not started
-No commits since 15 Sep.
-- **R1-ADM-01 — admin sign-in safe.** The console still shows the reset code
-  in the URL and on screen; a wrong password says "Session expired".
-  *(The backend half of the old admin-takeover risk is fixed: staff can no
-  longer reset from outside the console — `auth.service.ts:401`.)*
-- **R1-ADM-02 — tools support needs.** Must have for launch: **Reset password**,
-  **Release phone** (with the warning in D7), the deleted-account restore badge.
-  Moved after launch: the content-scan button, approve-a-rejected-post,
-  audit-list sync, queue due times.
+### Website (portal) — Bharath, Prabhjot
+- **Done:** R1-POR-01, 03, 04, **05 mandatory OTP** (PJP-282) · city pickers (job,
+  profile, candidate filters) · resend timers and server-driven OTP timers · "actively
+  looking" toggle and badge · chat and recruiter contact hidden behind
+  `NEXT_PUBLIC_CHAT_ENABLED` / `NEXT_PUBLIC_EMPLOYER_CONTACT_VISIBLE` (both off).
+- **Report / block (R1-10), W-1 … W-5 — merged 20 Nov** (PR #99, Prabhjot; follow-ups
+  PR #100, Bharath): "Report a person" dialog · a seeker can report or block an employer
+  from the job page · an employer can report or block a candidate · "Blocked users" in
+  Settings, with Unblock. Goes to production with the backend.
+- **Legal pages (live):** `/about`, `/contact` (with Grievance Officer), `/refund-policy`,
+  `/delivery-policy`, `/privacy`, `/terms`, `/help`, `/delete-account`, footer on every
+  page incl. the employer dashboard. Privacy Policy and Terms version **2026-10-17**
+  (10 languages) and **Download my data** in Settings.
+- **11 Nov (on production):** sign-in kept in memory, not browser storage · nonce CSP ·
+  name-field checks (PR #95) · new home page with a "Get the app" band.
+- **R1-POR-02** (PJP-216) was still *In Progress* in Jira on 17 Oct — the legal work
+  covers it; Bharath to check the rest and close it.
 
-### Mobile app (Android) — Sailaja, Krishna — mostly done
-- **Done:** app sign-in (R1-MOB-01) · force-upgrade screen (MOB-02) · back in
-  step with the backend (MOB-04) · app ID is `com.prosiddhi.app` · account
-  deletion · privacy links · WhatsApp consent.
-- **In progress:** Play compliance (MOB-03) · push (MOB-05) · polish (MOB-06) ·
-  Play release (MOB-07).
-- **Blocked:**
-  - **Release signing** waits for the keystore from Nayan (R1-OPS-06).
-    Without it the build is debug-signed and Play rejects it.
-  - **Push notifications + Google sign-in** wait for the new Google/Firebase
-    account Asrar is creating on the biz-ops email.
-  - **Force-upgrade test** waits for Google Cloud.
-  - **First Play upload** waits for the organisation Play account → D-U-N-S.
-- **Moved out of R1 (5 Oct):** wiring "Near me" — hide the button for launch.
-- **Not in R1:** iOS (Release 3), invoices on mobile.
+### Admin console — Prabhjot
+- **Done:** R1-ADM-01 (PJP-204) and R1-ADM-02 (PJP-219) · deleted accounts: read-only
+  view + Restore · Add User with phone code and resend cooldown.
+- **Report / suspend (R1-10), AD-1 … AD-3 — merged 20 Nov** (admin PR #17): a
+  reported-users queue on the Reports page · **suspend and unsuspend** accounts, with a
+  Suspended banner and tabs. Goes to production with the backend.
+- **11 Nov:** sign-in kept in memory; CSP always enforced.
 
-### Google Cloud — Nayan — started late
-- **Done:** Google Cloud project and service account.
-- **In progress:** the dev environment.
-- **Not started:** data layer — Cloud SQL, Redis, buckets (R1-OPS-02) · Cloud
-  Run + load balancer (OPS-03) · release pipelines (OPS-04) · monitoring
-  (OPS-05) · production config + keystore (OPS-06) · cutover (OPS-07).
-- **Waiting on it:** the backend staging test, the force-upgrade test, QA's
-  staging and performance tests, the live-payment deploy.
+### Android app — Sailaja, Krishna
+- **Live on Google Play (India) since 3 Nov** — `1.0.0 (3)`. Managed publishing is on
+  (9 Nov): an approved update waits for our click.
+- **Done in Nov:** real-phone test of the Play build · upload keystore backed up · Google
+  sign-in and push confirmed in the Play build.
+- **Built for R1:** mandatory OTP · OTP resend/retry/tries-left (MOB-10, 11, 13) · cities
+  by id everywhere · chat follows the server switch · terms acceptance at sign-up and
+  re-accept screen · Help/Contact/About open prosiddhi.com · push (FCM).
+- **Report / block (R1-10), M-1 … M-5, and M-7** (send `companyName` when posting a job)
+  — handed to the devs on 19 Nov. Their branches `feat/report-block` and
+  `feat/m7-company-name` were reviewed on 23 Nov: fixes asked, no PR yet.
+- **Known:** `test/chat_disabled_test.dart` failed on main on 17 Oct; the test changed on
+  21 Oct (`16ce693b`) and has not been re-run here.
+- **Not in R1:** invoices on mobile, Download my data in the app.
 
-### Testing — Nazeeb, Farhana — further along than Jira shows
-- **Done:** full regression on web and mobile; email-code testing; device
-  tests on Android 9, 11, 13, 16 and 17 (Sauce Labs).
-- **Not done:** performance test (blocked — the Vodafone VPN won't connect) ·
-  security test (waiting on Satya) · money and trial-abuse paths (R1-QA-03) ·
-  Play compliance check (QA-05) · Google Cloud check (QA-07) · production
-  retest of the defect register (QA-09) · final regression + UAT + Go/No-Go
-  (QA-10).
-- **Important:** the tests ran before the last sign-in and password changes
-  (29 Sep – 1 Oct). Everything must be tested again on the frozen build, on
-  the servers we launch on.
+### iPhone app — Nazir (Mac), mobile devs, Asrar — target 26 Nov
+- **Decided:** app ID `com.prosiddhi.app` (same as Android), iPhone only (17 Nov) ·
+  **both Google sign-in and Sign in with Apple at launch** (19 Nov).
+- **Done on the Mac and pushed (17–19 Nov):** bundle ID, iPhone only · camera and photo
+  permission texts in 10 languages · "Update the app" opens the App Store · clear
+  messages when the camera or a file pick fails · portrait only · export compliance
+  answered.
+- **Waiting on:** Apple's approval of the developer account (enrolment `6ZJ3X73Z88`,
+  In Review since 11 Nov) · the iPhone app in Firebase (Nazir) · the iPhone OAuth client
+  in Google Cloud (Nazir) · backend B-7 and B-9 (Asrar) · the devs' Android test of the
+  shared changes · a test iPhone.
+- Full state: `../../prosiddhi-mobile-app/docs/IOS-WORK-BOARD.md`.
+
+### Legal and privacy — Nazir (done in code 16–17 Oct)
+- Plan and decisions: [`compliance/legal-compliance-plan-2026-10-16.md`](compliance/legal-compliance-plan-2026-10-16.md).
+- **Grievance Officer: Rambabu Gorantla**, `grievance@prosiddhi.com`.
+- Employers now get only what hiring needs: never date of birth, gender, GPS, or ID /
+  address-proof documents.
+- Runbooks: [breach response](compliance/breach-response-runbook.md) (CERT-In within
+  6 hours) · [complaints](compliance/grievance-procedure.md) (24 h / 7 days / 36 h) ·
+  [provider contracts](compliance/service-provider-contracts.md) ·
+  [DevOps settings](compliance/devops-retention-settings.md).
+- **Left (business):** create the `grievance@prosiddhi.com` mailbox (tracker R1-1) ·
+  lawyer review of Privacy, Terms, Refund (R1-9) · send our point of contact to CERT-In
+  and accept the providers' data processing terms (#25).
+
+### Testing — Nazeeb, Farhana
+- **Done:** full regression on web and mobile; email codes; Android 9–17 (Sauce Labs) ·
+  every payment method with real money (Nov) · the Play build on real phones (Nov).
+- **Now:** report / block / suspend on staging — sign-off before it goes to production.
+- **Left:** retest the defect register (QA-09, tracker R1-24) · test every screen on a
+  real iPhone (tracker I16).
 
 ## 4. Outside approvals
 
-| What | Why we need it | Status |
-|---|---|---|
-| **DLT (SMS)** | Phone codes by SMS | **Entity REGISTERED 5 Oct** (Airtel, ref AIR8106146323). Next: register the `PRSDHI` header and the message templates, then give the IDs to MSG91. Then Asrar turns on `SMS_OTP_ENABLED`. |
-| **D-U-N-S** | Organisation Play account → the app on the store | Applied 23 Sep. **Not confirmed.** Without it the 13 Oct submission cannot happen. |
-| **Meta (WhatsApp)** | WhatsApp messages | Not confirmed. Not needed to launch. |
-| **Razorpay KYC → live keys** | Real payments from 21 Oct (D-3) | **Waiting on the company bank account** (KYC needs it). No KYC = no live keys = no real payment on 21 Oct, and QA can't test one (R1-QA-03). Needed by ~10 Oct. |
-| **New Google account (biz-ops)** | Push + Google sign-in on mobile | Asrar is creating it. |
+| What | Status |
+|---|---|
+| **DLT (SMS)** | ✅ Done — header AZKASH, 3 templates, PE-TM chain to MSG91. |
+| **D-U-N-S** | ✅ 766393348 (14 Oct). |
+| **Google Play Console** | ✅ Organisation account verified 15 Oct (owner biz-ops@azkashine.com). App **live 3 Nov** (India); managed publishing on (9 Nov). |
+| **Razorpay KYC** | ✅ Done (Nazir, 17 Oct). Live payments tested with real money (Nov). Payouts to the company's ICICI account — to do (tracker #9). |
+| **Apple Developer Program** | ⏳ Organisation enrolment submitted 11 Nov — **In Review** (`6ZJ3X73Z88`). Blocks every Apple-side iPhone step. |
+| **Meta (WhatsApp)** | Not confirmed. Not needed to launch (tracker N39). |
+| **Company Google account for Firebase** | Push works in the Play build (Nov). Moving the project under a company account — *to confirm*. |
 
 ## 5. What is blocked on what
 
-- **Google Cloud** → backend staging test, force-upgrade test, QA staging +
-  performance tests, live-payment deploy.
-- **D-U-N-S** → Play account → first upload → 13 Oct submission.
-- **Keystore (Nayan)** → release-signed app.
-- **New Google account** → push + Google sign-in on mobile.
-- **R1-PM-01 values (Nazir)** → Play pages, privacy policy, Help page, invoices.
-- **Vodafone VPN** → performance test. **Satya** → security test.
-
-**What does NOT block launch:** SMS and WhatsApp. Both are built behind
-server switches. We launch with email codes and switch them on when the
-approvals land — no app update.
+- **Apple's approval of the developer account** → app record, notification key,
+  TestFlight, App Store page → **submission** → iPhone launch (26 Nov).
+- **Backend B-7 and B-9** (Asrar) → Sign in with Apple in the app (M-6) and a sign-in
+  for Apple's reviewer → submission.
+- **iPhone app in Firebase + iPhone OAuth client** (Nazir) → notifications, analytics
+  and Google sign-in on the iPhone.
+- **App report / block (M-1 … M-5)** → review fixes, then PRs → in the Android and
+  iPhone apps.
+- **Testing team sign-off on staging** → report / block / suspend on production.
+- **`grievance@prosiddhi.com` mailbox** → the address on every legal page works.
+- **Lawyer review** → policies final (they are live now).
 
 ## 6. Security
 
-- 🔴 **Most urgent: `EXPOSE_OTP_IN_RESPONSE` on production.** While this
-  switch is on, `POST /auth/forgot-password` returns the reset code in the
-  reply for any **seeker or employer email** (`auth.service.ts:1886-1890`).
-  Example: someone types a user's email on Forgot password, reads the code
-  from the browser's network tab, and sets a new password. Production had it
-  on as of 15 Sep; **nobody has confirmed it is off now.** Email delivery
-  works, so it can be turned off — check today (Asrar / Nayan).
-- **Fixed in code:** staff reset codes never go into a reply, and staff can't
-  reset outside the console (`auth.service.ts:401`, `:1870-1890`); phone reset
-  and phone-code login are refused until SMS is on; CORS is locked down; the
-  backend has tests that prove the sign-in rules. *(Whether production runs
-  this code is not recorded — see §3, Production today.)*
-- **Open:**
-  - The admin console shows reset codes on screen (R1-ADM-01).
-  - Security hardening — headers, token library, hashed codes (R1-BE-09).
-  - The independent security test has not started (R1-QA-06, waiting on Satya).
-  - Login tokens are stored in the browser, not an httpOnly cookie (Release 2).
-- **Phone-only users who forget their password** must contact support until SMS
-  is on. Support needs the Reset password button (R1-ADM-02) and a rule: **give
-  the temporary password only by calling back the account's registered number.**
+- **Confirm** `EXPOSE_OTP_IN_RESPONSE=false` on the Google Cloud production.
+- **Done:** R1-BE-09 hardening · admin sign-in safety (R1-ADM-01) · CORS · sign-in tests ·
+  employer data allow-list · payment data trimmed · breach runbook · **pen-test
+  Report 01: all 5 findings fixed and live (11 Nov)**, incl. TLS 1.0/1.1 off and a nonce
+  CSP · **sign-in token kept in memory, renewed from a secure cookie** (website + admin,
+  11 Nov).
+- **Open:** testers re-test Report 01, and the next reports (tracker R1-20) · backend
+  package updates (R1-21, in progress) · staff two-step sign-in (MFA, R2-1) · profile
+  photos are in a public bucket (disclosed in the policy; private in R2-18, in progress).
 
-## 7. Moved out of Release 1 (decided 5 Oct)
+## 7. Moved out of Release 1
 
 - The queue and worker (R1-BE-07) — email-only at launch.
-- Wiring mobile "Near me" — hide the button instead. *(Reverses D-14b.)*
-- Admin extras: the content-scan button *(delays D-4)*, approve-a-rejected-post,
-  audit-list sync, queue due times.
-- Anything called "Agent Siddhi" — not in any R1 ticket.
-- **Chat / Messages is hidden in the portal** *(16 Oct; no Jira ticket yet)*. The
-  backend answers 404 `CHAT_DISABLED`. The portal hides the Mail icon, the
-  `/messages` pages and the Messages notification toggle behind
-  `NEXT_PUBLIC_CHAT_ENABLED` (off unless exactly `true`; baked in at build time —
-  rebuild to change it). The code is kept.
-
-**Still in R1, decide by 8 Oct:** push notifications (D-10). If the new Google
-account isn't ready, launch with in-app notifications only.
+- Mobile "Near me" — hidden.
+- Admin extras: content-scan button, approve-a-rejected-post, audit-list sync, queue due
+  times, Release phone.
+- Anything called "Agent Siddhi".
+- **Chat / Messages** — hidden everywhere (`CHAT_ENABLED` off; the portal flag is baked in
+  at build time). The code is kept.
+- **Recruiter contact on job pages** — hidden (`EMPLOYER_CONTACT_VISIBLE` off).
+- Private profile photos (R2-18, in progress).
 
 ## 8. Open decisions for Nazir
 
-1. **Public support email and phone number** (R1-PM-01). Also the GSTIN
-   (`29ABBCA8287G1ZA`) and registered office — known, need your confirmation —
-   and a DPDP grievance officer.
-2. **Refund the post credit when an admin rejects a post?** Today the employer
-   loses it. Admin **Delete** is permanent and wipes applications and chats —
-   limit it to SUPER_ADMIN?
-3. **Google Cloud fallback:** if staging isn't tested by ~14 Oct, launch on the
-   current server and move after launch?
+Open decisions live in the tracker. The main ones on 10 Nov:
+1. The six security and product decisions in **R1-25** — incl. whether admin **Delete
+   job post** is for SUPER_ADMIN only.
+2. **"Sign in" or "Log in", "OTP" or "code"** (R1-12) — the text fixes wait on it.
 
 ## 9. Bugs not covered by a ticket
 
-The defect register is [`qa/defect-log.csv`](qa/defect-log.csv) — 35 rows:
-16 closed (12 of them verified only locally, need a production retest),
-11 fixed and awaiting retest, 5 open, 3 not defects. R1-QA-09 retests them.
-
-Small known items, none blocks launch (detail in the archived history, §4):
-- Backend: registration errors have no `code` (bug 18); one message for three
-  causes (bug 19); the dashboard job list doesn't return `moderationStatus`, so a
-  job awaiting review shows "Inactive" there (bug 44); accept-invite still
-  checks the old email after an email change (bug 31); Google sign-up never
-  records WhatsApp consent (bug 56).
-- Portal: the job feed's heading/subtitle came back after the redesign (TD-15);
-  the ledger shares a rate limit with candidate unlocks (bug 37c).
-- Location: the coordinate backfill for old jobs (TD-40) has not run on production.
+The defect register is [`qa/defect-log.csv`](qa/defect-log.csv) — 35 rows; R1-QA-09
+retests them. Small known items (detail in the archived history, §4): registration
+errors without a `code` (bug 18); one message for three causes (bug 19); dashboard job
+list lacks `moderationStatus` (bug 44); accept-invite checks the old email after a change
+(bug 31); Google sign-up doesn't record WhatsApp consent (bug 56); job-feed heading back
+(TD-15); ledger shares a rate limit with unlocks (37c).
 
 ## 10. Locked decisions — don't reopen without Nazir
 
-- **D1** Audio is removed everywhere. **D2** Purchasing is web-only; the app
-  sells nothing. **D3** We own the backend; coordinate with Asrar.
-  **D5** The mobile app is Flutter. **D6** Web and mobile registration screens
-  differ on purpose. **D7** A verified phone claim beats an unverified one;
-  support can release an unverified number, with a warning when it leaves the
-  user no way to sign in.
-- **21 Sep (D-1 … D-19):** no phone code at sign-up in R1 (D-1) · suggest an
-  email + contact support + admin-assisted reset (D-2) · Razorpay live on
-  21 Oct (D-3) · deletion: hidden at once, restorable 30 days, then erased,
-  invoices kept (D-6) · neutral no-credit copy on mobile (D-7) · Help page on
-  prosiddhi.com (D-8) · app ID `com.prosiddhi.app` (D-9) · push in R1 (D-10) ·
-  GST fields hidden for Individual employers (D-11) · Rejected tab with the
-  reason (D-12) · credit grant/refund in Release 2 (D-13) · keep "already
-  registered" messages + strict rate limits (D-16) · suspended accounts
-  blocked at once (D-17) · risk-based R1 QA; iOS not in R1 (D-19) ·
-  SLAs: documents in 48 h, reported jobs in 36 h (PJP-129).
-  Full text: `../_jira-merge/phase0a-verified-2026-09-21.md` §9.
+- **19 Nov:** the iPhone launch has **both Google sign-in and Sign in with Apple** (D-18)
+  · report / block decisions D-12 … D-18 — backend
+  `docs/tasks/backend-2026-11-17-report-block.md`.
+- **17 Nov:** iPhone app ID `com.prosiddhi.app` (same as Android) · iPhone only, no iPad ·
+  report / block decisions D-1 … D-11 final.
+- **18 Oct:** staging is kept (replaces "QA on production" of 15 Oct).
+- **15 Oct:** hosting on **Google Cloud** (replaces 14 Oct Vodafone) · same domain names
+  · everything reachable from anywhere.
+- **16 Oct (legal):** Grievance Officer Rambabu Gorantla · employers see an allow-list only
+  · refunds per `/refund-policy` (non-refundable once active, three carve-outs, back to the
+  original method) · overseas jobs not allowed · 30-day erase + 180-day locked record ·
+  chat hidden for launch. Full list: compliance plan §4.
+- **13 Oct:** phone OTP **mandatory** at sign-up (replaces **D-1**) · Add User always
+  verifies the phone · login stays password-based · Release phone dropped.
+- **D1** Audio removed. **D2** Purchasing web-only; the app sells nothing. **D3** We own
+  the backend; coordinate with Asrar. **D5** Mobile is Flutter. **D6** Web and mobile
+  registration screens differ on purpose.
+- **21 Sep (D-2 … D-19):** see `../../_jira-merge/phase0a-verified-2026-09-21.md` §9.
 - **Permanently out of scope:** Aadhaar, escrow, WebSockets for chat, voice
   transcription. `.ics` interview invites ARE in scope (2026-07-16).
 
 ## 11. Team
 
-Shaik (owner) · **Nazir** (frontend lead + acting PM; all decisions go to him) ·
-Asrar (backend) · Prabhjot Singh (backend; admin console from 5 Oct) ·
-Bharath Kumar (website) · Sailaja, Krishna (mobile) · Nayan (DevOps; Noor
-supports) · Nazeeb (QA lead), Farhana (QA) · Raja Gopal (DLT / D-U-N-S
+Shaik (owner) · **Nazir** (frontend lead + acting PM; all decisions go to him) · Asrar
+(backend) · Prabhjot Singh (backend, admin console, website report / block) · Bharath
+Kumar (website) · Sailaja, Krishna (mobile) · Nayan, Noor (DevOps) · Nazeeb (QA lead),
+Farhana (QA) · **Rambabu Gorantla (Grievance Officer)** · Raja Gopal (DLT / D-U-N-S
 signatory) · Satya (security testing — role to confirm).
 
 ## 12. Other documents
 
+The tracker: `../../PROSIDDHI-TRACKER.md` — day-to-day items ·
 [PRODUCT.md](PRODUCT.md) — what we build and the scope rules ·
 [MONETIZATION.md](MONETIZATION.md) — pricing and billing ·
+[compliance/](compliance/) — legal plan and runbooks ·
 [DEPLOY.md](DEPLOY.md), [deploy-checklist.md](deploy-checklist.md),
-[go-live-config.md](go-live-config.md) — deploying ·
+[go-live-config.md](go-live-config.md) — deploying *(still describe the old single
+server — update for Google Cloud)* ·
 [messaging-registration-runbook.md](messaging-registration-runbook.md) — DLT / MSG91 / Meta ·
 [store-policy-assessment.md](store-policy-assessment.md) — Play billing ·
 [qa/](qa/) — test plans and the defect register ·
-mobile's own tracker: `../../prosiddhi-mobile-app/docs/STATUS.md`.
+report / block contract: `../../prosiddhi-backend/docs/tasks/backend-2026-11-17-report-block.md` ·
+iPhone: `../../prosiddhi-mobile-app/docs/IOS-WORK-BOARD.md` ·
+mobile's own tracker: `../../prosiddhi-mobile-app/docs/STATUS.md` ·
+Play listing: `../../prosiddhi-mobile-app/docs/PLAY-STORE-LISTING.md`.
