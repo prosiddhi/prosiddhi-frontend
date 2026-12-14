@@ -341,7 +341,7 @@ function TeamContent() {
 
                   {seatsFull ? (
                     <div className="text-sm text-[#717182]">
-                      <p className="mb-3">{t('employer:team.inviteFull')}</p>
+                      <p className="mb-3">{t('employer:team.inviteFull', { count: team?.seatsTotal ?? 0 })}</p>
                       <Link href="/employer/plans" className="inline-flex px-5 py-2.5 bg-primary-50 text-primary-100 rounded-lg text-sm hover:bg-primary-60 transition-colors">
                         {t('employer:team.viewPlans')}
                       </Link>
