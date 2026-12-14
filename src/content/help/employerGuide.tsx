@@ -125,7 +125,7 @@ export const employerGuideSteps: GuideStepData[] = [
     screenshots: [
       shot(
         '08-dashboard',
-        'Employer home screen with job and application counts, recent applications and the free trial balance.',
+        'Employer home screen with job and application counts, recent applications and your plan card.',
         'Sample data: the numbers and dates here are examples.'
       ),
       shot(
@@ -135,18 +135,19 @@ export const employerGuideSteps: GuideStepData[] = [
     ],
   },
   {
-    title: 'Check your free trial or plan',
+    title: 'Check your plan',
     body: (
       <p>
-        Open My Plans. Every new employer gets one free trial: 1 Job Post and 3 Candidate Unlocks
-        for 14 days. If you cannot see it, please <HelpLink href="/contact">contact us</HelpLink>.
+        Open My Plans to see the plan you have, how many users it allows and the day it ends. You
+        need an active plan to post jobs and unlock candidates. If something looks wrong, please{' '}
+        <HelpLink href="/contact">contact us</HelpLink>.
       </p>
     ),
     screenshots: [
       shot(
         '09-my-plans',
-        'My Plans showing 1 Job Post and 3 Candidate Unlocks from the free trial.',
-        'Sample data: the trial dates here are examples. Your own dates will be different.'
+        'My Plans showing a plan with its users, its daily unlock limit and the dates it runs.',
+        'Sample data: the dates here are examples. Your own dates will be different.'
       ),
     ],
   },
@@ -155,8 +156,8 @@ export const employerGuideSteps: GuideStepData[] = [
     body: (
       <>
         <p>
-          Choose Post a Job. Write true details of the work, the pay and the place, then submit. One
-          Job Post is used.
+          Choose Post a Job. Write true details of the work, the pay and the place, then submit. You
+          need an active plan to post.
         </p>
         <p>
           Post only real jobs in India. Never ask for money, a deposit, original documents or bank
@@ -224,8 +225,9 @@ export const employerGuideSteps: GuideStepData[] = [
           again. The 30 days keep running during the review.
         </p>
         <p>
-          If you delete a job within 24 hours of publishing it and nobody has applied, we give the
-          Job Post back.
+          You can delete a job from My Jobs. If you posted it with a Job Post from an earlier
+          purchase, deleting it within 24 hours of publishing, before anybody has applied, gives
+          that Job Post back.
         </p>
       </>
     ),
@@ -236,13 +238,15 @@ export const employerGuideSteps: GuideStepData[] = [
     body: (
       <>
         <p>
-          Open Plans, choose a plan or pack, and check the price before GST. GST at 18% is added at
-          checkout. You pay through Razorpay. We do not receive or store your card, UPI or bank
+          Open Plans and choose Basic, Professional or Enterprise. Check the price before GST. GST at
+          18% is added at checkout. You pay through Razorpay. We do not receive or store your card, UPI or bank
           details. You can download your GST invoice from Invoices.
         </p>
         <BulletList
           items={[
-            'Job Posts and Candidate Unlocks that come with a plan are lost when the plan ends. The one-time pack does not expire.',
+            'A plan runs for 30 days and does not renew by itself. Buy again to keep going.',
+            'If you buy again before it ends, the new month starts when the current one ends, so you lose no days.',
+            'If you buy a bigger plan, it starts at once. The days left on the smaller plan are not refunded.',
             'After a plan ends you have 3 days’ grace. After that, your live jobs are closed.',
             'Purchases cannot be cancelled and are not refundable, except as our Refund & Cancellation Policy says.',
           ]}
@@ -319,15 +323,16 @@ export const employerGuideSteps: GuideStepData[] = [
     title: 'Find workers and use Candidate Unlocks',
     body: (
       <p>
-        Use Find Workers to search for candidates. Seeing a candidate’s contact details uses 1
-        Candidate Unlock the first time. Looking at the same person again is free.
+        Use Find Workers to search for candidates. With a plan, seeing a candidate’s contact details
+        is free, up to a daily limit that depends on your plan. The limit starts again at midnight.
+        Looking at a person you have already unlocked is free and does not count.
       </p>
     ),
     screenshots: [
       shot('19-find-workers', 'Find workers search results with candidate cards.'),
       shot(
         '20-unlock-confirm',
-        'The “Unlock this candidate?” box, which explains that it uses 1 Candidate Unlock.'
+        'The “Unlock this candidate?” box, which shows how many unlocks you have used today.'
       ),
     ],
   },

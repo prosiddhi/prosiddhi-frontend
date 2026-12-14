@@ -1,13 +1,33 @@
 # ProSiddhi — Monetization
 
-**The employer billing system: the rules, what's built, and what's still broken.** Updated **2026-10-21** (new job-posting catalogue, price offers + launch offer — §2 and §2.1; earlier: seat bugs §6.1–6.3 fixed 2026-07-12).
+**The employer billing system: the rules, what's built, and what's still broken.** ⚠️ **2026-12-14: pricing is changing to three monthly plans — read §0 first. §1–§3 describe the model that is being replaced; they stay true until the backend tasks (B-1…B-10) are deployed.** Updated **2026-10-21** (new job-posting catalogue, price offers + launch offer — §2 and §2.1; earlier: seat bugs §6.1–6.3 fixed 2026-07-12).
 Consolidated from the former pricing docs (since removed). Verified against the code in both repos.
 
 **Model in one line:** ProSiddhi monetizes the **employer** side only — **job seekers are free forever.** Employers buy **credits** and spend them to **post jobs** and **unlock candidates**, inside time-boxed plans.
 
 ---
 
-## 1. The two credit types
+## 0. The new model — three monthly plans *(decided by Nazir, 2026-12-14; replaces §1–§3 on release day)*
+
+**Tasks:** overview `docs/tasks/pricing-2026-12-14-overview.md` (the decisions, the shared contract, the release order) · portal `docs/tasks/portal-2026-12-14-pricing.md` (P-1…P-10). **Status:** the portal screens P-1…P-8 and the help text (P-10) are built to the new contract and fall back to the old behaviour while a field is missing; they ship the same day as the backend. Legal text (P-9) is a draft for the lawyer: `docs/tasks/legal-text-pricing-2026-12-14-DRAFT.md`.
+
+| Plan | Code | ₹ base / month | Users | Job posts | Candidate unlocks |
+|---|---|---|---|---|---|
+| Basic | `BASIC_1M` | 1,999 | 1 | unlimited | unlimited, up to **50 a day** |
+| Professional | `PROFESSIONAL_1M` | 4,999 | 3 | unlimited | unlimited, up to **100 a day** |
+| Enterprise | `ENTERPRISE_1M` | 9,999 | 7 | unlimited | unlimited, up to **200 a day** |
+
+- **GST 18% on top.** A plan runs **30 days**; the employer **pays by hand** each month — no auto-renew. A job still stays live 30 days; 3 days' grace after a plan ends.
+- **No plan = cannot post or unlock** (search and snippets still work). **Removed:** free trial, Launch Offer, Single Post pack, Quick top-up, every old plan.
+- **Renewing early** starts the new month when the current one ends. **Upgrading** starts at once (no refund of the smaller plan's unused days). **The daily unlock limit is per company**, resets at midnight India time, and re-opening an already-unlocked candidate does not count. **The highest plan wins** when two run at once.
+- **Earlier purchases keep working** until they expire (pack posts never expire). An active plan is used first.
+- **What the employer reads:** "users", not "seats". "Job Posts" and "Candidate Unlocks" now mean the *old* balances only, shown only while above 0.
+- **Contract the portal reads** (all optional, so the site works against an older backend): `GET /plans` → `billingPeriod`, `unlimited`, `dailyUnlockLimit`; `GET /employers/me/credits` → `unlimited`, `dailyUnlockLimit`, `unlocksUsedToday`, `unlocksResetAt`, `currentPlan`, plus the same two on each `plans[]` item. New code **`DAILY_UNLOCK_LIMIT_REACHED`** (429); `INSUFFICIENT_POST_CREDITS` / `INSUFFICIENT_DOWNLOAD_CREDITS` (402) now mean "no plan and no old balance". Branch on the `code`, never the message.
+- **Portal rules:** no prices, plans or trial on any public page (pricing only after login). The app (mobile) never shows a price or a buy button.
+
+---
+
+## 1. The two credit types *(old model — see §0)*
 
 - **Post credit** — spent when an employer **publishes a job** (1 per job). The job is live **30 days** (independent of plan length).
 - **Download credit** (candidate unlock) — spent the **first time** an employer opens a candidate's **full profile/contact**. Re-viewing or contacting that same candidate again is **free, forever**.
