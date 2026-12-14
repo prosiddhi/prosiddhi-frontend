@@ -45,6 +45,12 @@ export const ACCOUNT_ENDED_REASONS = {
 } as const
 export type AccountEndedReason = (typeof ACCOUNT_ENDED_REASONS)[keyof typeof ACCOUNT_ENDED_REASONS]
 
+// The billing error codes a screen branches on (never on the English message). 402 = no plan and no
+// old credits; 429 = a plan is running but today's unlock limit is used up.
+export const INSUFFICIENT_POST_CREDITS = 'INSUFFICIENT_POST_CREDITS'
+export const INSUFFICIENT_DOWNLOAD_CREDITS = 'INSUFFICIENT_DOWNLOAD_CREDITS'
+export const DAILY_UNLOCK_LIMIT_REACHED = 'DAILY_UNLOCK_LIMIT_REACHED'
+
 /** The login-page reason for a BE error code, or undefined for any other code. */
 export function accountEndedReason(code: string | undefined): AccountEndedReason | undefined {
   return Object.entries(ACCOUNT_ENDED_REASONS).find(([endedCode]) => endedCode === code)?.[1]
@@ -2783,6 +2789,13 @@ export interface Plan {
   jobLiveDays?: number
   features?: string[]
   offer?: PlanOffer | null
+  // Monthly plans (2026-12). Optional: the portal may deploy ahead of the backend that sends them,
+  // so undefined means "an old credit plan" and the card keeps its old lines.
+  billingPeriod?: HeldPlan['billingPeriod']
+  /** Unlimited job posts and candidate unlocks while the plan runs. */
+  unlimited?: boolean
+  /** Candidate unlocks a day, for the whole company. null / undefined when the plan is not unlimited. */
+  dailyUnlockLimit?: number | null
 }
 
 // Employer credit wallet (GET /api/employers/me/credits). `expiresAt` is the
@@ -2818,6 +2831,25 @@ export interface Wallet {
   products?: HeldProduct[]
   role: 'OWNER' | 'MEMBER'
   seatStatus: 'ACTIVE' | 'SUSPENDED' | 'REMOVED'
+  // Monthly plans (2026-12). All optional: undefined = the backend is older than this release, so
+  // read it as "no unlimited plan" and fall back to the credit balances above.
+  /** An unlimited plan is running right now. */
+  unlimited?: boolean
+  /** Highest daily unlock limit across the running plans; null when not unlimited. */
+  dailyUnlockLimit?: number | null
+  /** Plan unlocks since midnight India time, for the whole company. */
+  unlocksUsedToday?: number
+  /** When the daily count resets (next midnight India time), ISO. */
+  unlocksResetAt?: string
+  /** The running unlimited plan with the most users; null when there is none. */
+  currentPlan?: {
+    code: string
+    name: string
+    seats: number
+    dailyUnlockLimit: number | null
+    startedAt: string
+    expiresAt: string
+  } | null
 }
 
 // One subscription the employer holds, with its own dates. The route only lists
@@ -2835,6 +2867,8 @@ export interface HeldPlan {
   downloadCredits: number
   startedAt: string
   expiresAt: string
+  unlimited?: boolean
+  dailyUnlockLimit?: number | null
 }
 
 // A credit pack or the live free trial. `expiresAt: null` = never expires (a
