@@ -51,6 +51,12 @@ function daysUntil(iso: string | null | undefined): number | null {
   return Math.max(0, Math.ceil((time - Date.now()) / DAY_MS))
 }
 
+/** True when `iso` is a valid date after now (a month bought early has not started yet). */
+function isFuture(iso: string): boolean {
+  const time = new Date(iso).getTime()
+  return !Number.isNaN(time) && time > Date.now()
+}
+
 /** Soonest expiry first; a missing or invalid date sorts last. */
 function sortBySoonestExpiry(plans: HeldPlan[]): HeldPlan[] {
   const key = (p: HeldPlan) => {
@@ -87,32 +93,23 @@ function Summary({ wallet }: { wallet: Wallet }) {
   const { t } = useTranslation()
   const expiry = formatShortDate(wallet.planExpiresAt)
   const unlimited = wallet.unlimited === true
+  // On a plan: posts are unlimited and unlocks are counted per day. Otherwise: the old balances.
+  const unlimitedText = t('employer:myPlans.unlimited')
+  const postValue = unlimited ? unlimitedText : String(wallet.post.balance)
+  const postLabel = t('employer:wallet.postCredits', { count: unlimited ? 2 : wallet.post.balance })
+  const unlockValue = unlimited
+    ? wallet.dailyUnlockLimit != null
+      ? `${wallet.unlocksUsedToday ?? 0} / ${wallet.dailyUnlockLimit}`
+      : unlimitedText
+    : String(wallet.download.balance)
+  const unlockLabel = unlimited
+    ? t('employer:myPlans.unlocksTodayLabel')
+    : t('employer:wallet.downloadCredits', { count: wallet.download.balance })
   return (
     <div className="bg-white border border-[#dddddd] rounded-[10px] p-5 sm:p-6 mb-8">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {unlimited ? (
-          <>
-            <Stat icon={<FileText className="w-5 h-5" />} value={t('employer:myPlans.unlimited')} label={t('employer:wallet.postCredits', { count: 2 })} />
-            <Stat
-              icon={<Unlock className="w-5 h-5" />}
-              value={wallet.dailyUnlockLimit != null ? `${wallet.unlocksUsedToday ?? 0} / ${wallet.dailyUnlockLimit}` : t('employer:myPlans.unlimited')}
-              label={t('employer:myPlans.unlocksTodayLabel')}
-            />
-          </>
-        ) : (
-          <>
-            <Stat
-              icon={<FileText className="w-5 h-5" />}
-              value={String(wallet.post.balance)}
-              label={t('employer:wallet.postCredits', { count: wallet.post.balance })}
-            />
-            <Stat
-              icon={<Unlock className="w-5 h-5" />}
-              value={String(wallet.download.balance)}
-              label={t('employer:wallet.downloadCredits', { count: wallet.download.balance })}
-            />
-          </>
-        )}
+        <Stat icon={<FileText className="w-5 h-5" />} value={postValue} label={postLabel} />
+        <Stat icon={<Unlock className="w-5 h-5" />} value={unlockValue} label={unlockLabel} />
         <Stat
           icon={<Users className="w-5 h-5" />}
           value={t('employer:myPlans.seatsValue', { used: wallet.seatsUsed, total: wallet.seatCap })}
@@ -140,7 +137,7 @@ function PlanCard({ plan }: { plan: HeldPlan }) {
   const { t } = useTranslation()
   const days = daysUntil(plan.expiresAt)
   // A month bought before the current one ended has not started yet.
-  const startsLater = new Date(plan.startedAt).getTime() > Date.now()
+  const startsLater = isFuture(plan.startedAt)
   const endsSoon = !startsLater && days !== null && days <= ENDS_SOON_DAYS
   const billingKey = BILLING_KEYS[plan.billingPeriod]
   const unlimited = plan.unlimited === true
@@ -279,10 +276,9 @@ function MyPlansContent() {
     liveTrial && !hasTrialProduct
       ? { name: '', code: null, group: 'TRIAL', expiresAt: liveTrial.expiresAt }
       : null
-  const allProductRows = trialOnly ? [trialOnly, ...products] : products
   // Earlier purchases show only while something is left on them.
   const hasOldCredits = !!wallet && (wallet.post.balance > 0 || wallet.download.balance > 0 || wallet.packNeverExpires)
-  const productRows = hasOldCredits ? allProductRows : []
+  const productRows = !hasOldCredits ? [] : trialOnly ? [trialOnly, ...products] : products
 
   return (
     <div className="min-h-screen bg-[#f7fbfd] flex flex-col">

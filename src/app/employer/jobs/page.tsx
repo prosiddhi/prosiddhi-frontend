@@ -220,6 +220,7 @@ function MyJobsContent() {
   const runAction = async (fn: () => Promise<unknown>, id: string) => {
     if (actioningId) return
     setActioningId(id)
+    setNeedsPlan(false)
     try {
       await fn()
       setReloadKey((k) => k + 1)

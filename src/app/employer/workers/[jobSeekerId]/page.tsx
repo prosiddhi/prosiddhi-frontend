@@ -76,6 +76,10 @@ function CandidateContent() {
   const [refusal, setRefusal] = useState<'plan' | 'limit' | null>(null)
 
   const { wallet, reload: reloadWallet } = useCredits()
+  // Computed once for the screen: a plan unlock is available, and the buyer is a known MEMBER
+  // (only an owner can buy; with no wallet at all the role is unknown and the link stays).
+  const onPlanUnlock = planUnlockAvailable(wallet)
+  const isMember = !!wallet && wallet.role !== 'OWNER'
 
   // The cached zero a click started a reload from. useCredits only calls setWallet
   // on a successful fetch, so a different wallet object means that reload finished OK;
@@ -233,7 +237,7 @@ function CandidateContent() {
                       onClick={handleUnlockClick}
                       className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-50 text-primary-100 rounded-lg hover:bg-primary-60 transition-colors text-sm font-medium whitespace-nowrap"
                     >
-                      <Unlock className="w-4 h-4" /> {t(planUnlockAvailable(wallet) ? 'employer:candidate.unlockCtaPlan' : 'employer:candidate.unlockCta')}
+                      <Unlock className="w-4 h-4" /> {t(onPlanUnlock ? 'employer:candidate.unlockCtaPlan' : 'employer:candidate.unlockCta')}
                     </button>
                   </div>
                 )}
@@ -305,22 +309,17 @@ function CandidateContent() {
               <Unlock className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-semibold mb-2">{t('employer:candidate.confirmTitle')}</h3>
-            {planUnlockAvailable(wallet) ? (
-              <>
-                <p className="text-sm text-[#717182] mb-1">{t('employer:candidate.confirmBodyPlan', { name: profile.fullName })}</p>
-                {wallet?.dailyUnlockLimit != null && (
-                  <p className="text-xs text-[#717182] mb-4">
-                    {t('employer:candidate.confirmUsedToday', { used: wallet.unlocksUsedToday ?? 0, limit: wallet.dailyUnlockLimit })}
-                  </p>
-                )}
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-[#717182] mb-1">{t('employer:candidate.confirmBody', { name: profile.fullName })}</p>
-                {wallet && (
-                  <p className="text-xs text-[#717182] mb-4">{t('employer:candidate.confirmBalance', { count: wallet.download.balance })}</p>
-                )}
-              </>
+            <p className="text-sm text-[#717182] mb-1">
+              {t(onPlanUnlock ? 'employer:candidate.confirmBodyPlan' : 'employer:candidate.confirmBody', { name: profile.fullName })}
+            </p>
+            {/* On a plan: today's count. Otherwise: the old Candidate Unlocks left. */}
+            {onPlanUnlock && wallet?.dailyUnlockLimit != null && (
+              <p className="text-xs text-[#717182] mb-4">
+                {t('employer:candidate.confirmUsedToday', { used: wallet.unlocksUsedToday ?? 0, limit: wallet.dailyUnlockLimit })}
+              </p>
+            )}
+            {!onPlanUnlock && wallet && (
+              <p className="text-xs text-[#717182] mb-4">{t('employer:candidate.confirmBalance', { count: wallet.download.balance })}</p>
             )}
             {unlockError && (
               <div className="flex items-start gap-2 text-red-600 text-sm mb-3">
@@ -360,10 +359,10 @@ function CandidateContent() {
                 ? wallet?.dailyUnlockLimit != null
                   ? t('employer:candidate.limitBody', { limit: wallet.dailyUnlockLimit })
                   : t('employer:candidate.limitBodyNoNumber')
-                : t(wallet && wallet.role !== 'OWNER' ? 'employer:candidate.needPlanBodyMember' : 'employer:candidate.needPlanBody')}
+                : t(isMember ? 'employer:candidate.needPlanBodyMember' : 'employer:candidate.needPlanBody')}
             </p>
             <div className="flex flex-col gap-2 mt-5">
-              {refusal === 'plan' && !(wallet && wallet.role !== 'OWNER') && (
+              {refusal === 'plan' && !isMember && (
                 <Link href="/employer/plans" className="w-full py-2.5 bg-primary-50 text-primary-100 rounded-lg text-sm font-medium hover:bg-primary-60 transition-colors text-center">
                   {t('employer:postGate.viewPlans')}
                 </Link>

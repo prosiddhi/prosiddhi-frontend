@@ -13,6 +13,7 @@ import Link from 'next/link'
 import { FileText, Unlock, Loader2, AlertCircle, Plus, Receipt, ClipboardList, Clock } from 'lucide-react'
 import { formatShortDate } from '@/lib/jobFormat'
 import { useCredits } from '@/hooks/useCredits'
+import type { TFunction } from 'i18next'
 import type { Wallet } from '@/lib/api'
 
 // Within a week of the plan ending the owner is nudged to buy again. After it ended, the 3 days
@@ -25,8 +26,20 @@ function planEndNotice(wallet: Wallet): { level: 'soon' | 'expired'; date: strin
   if (!wallet.planExpiresAt) return null
   const ends = new Date(wallet.planExpiresAt).getTime()
   if (Number.isNaN(ends)) return null
+  // Past the end and past the grace: the card already says "No active plan", so say nothing more.
+  if (ends <= Date.now()) return null
   const days = Math.ceil((ends - Date.now()) / 86400000)
   return days <= NUDGE_DAYS ? { level: 'soon', date: formatShortDate(wallet.planExpiresAt) } : null
+}
+
+// "2 Job Posts, 1 Candidate Unlock": only the balances above 0.
+function earlierCredits(wallet: Wallet, t: TFunction): string {
+  const parts: string[] = []
+  if (wallet.post.balance > 0) parts.push(`${wallet.post.balance} ${t('employer:wallet.postCredits', { count: wallet.post.balance })}`)
+  if (wallet.download.balance > 0) {
+    parts.push(`${wallet.download.balance} ${t('employer:wallet.downloadCredits', { count: wallet.download.balance })}`)
+  }
+  return parts.join(', ')
 }
 
 function Tile({
@@ -67,7 +80,7 @@ export function CreditWallet({ className }: { className?: string }) {
     <div className={`bg-white border border-[#dddddd] rounded-[10px] p-5 sm:p-6 ${className ?? ''}`}>
       <div className="flex items-center justify-between mb-4 gap-3">
         <h2 className="text-lg sm:text-xl font-semibold text-black">{t('employer:wallet.title')}</h2>
-        {canBuy && !wallet?.currentPlan && (
+        {canBuy && (
           <Link
             href="/employer/plans"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 text-primary-100 rounded-lg hover:bg-primary-60 transition-colors text-sm whitespace-nowrap"
@@ -143,17 +156,7 @@ export function CreditWallet({ className }: { className?: string }) {
 
           {/* Old credits show only while they last, so a plan customer is not shown two zeros. */}
           {wallet.unlimited !== undefined && (wallet.post.balance > 0 || wallet.download.balance > 0) && (
-            <p className="text-xs text-[#717182] mt-3">
-              {t('employer:wallet.earlier', {
-                items: [
-                  wallet.post.balance > 0 && `${wallet.post.balance} ${t('employer:wallet.postCredits', { count: wallet.post.balance })}`,
-                  wallet.download.balance > 0 &&
-                    `${wallet.download.balance} ${t('employer:wallet.downloadCredits', { count: wallet.download.balance })}`,
-                ]
-                  .filter(Boolean)
-                  .join(', '),
-              })}
-            </p>
+            <p className="text-xs text-[#717182] mt-3">{t('employer:wallet.earlier', { items: earlierCredits(wallet, t) })}</p>
           )}
 
           {(() => {
