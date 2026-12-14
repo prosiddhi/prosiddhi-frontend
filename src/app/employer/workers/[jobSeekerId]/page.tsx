@@ -1,14 +1,15 @@
 'use client'
 
 // Candidate profile + explicit unlock (Phase 2, EPIC B). Shows the snippet when
-// locked; an explicit "use 1 credit to unlock" confirm spends a DOWNLOAD credit
-// (POST /candidates/:id/unlock) and reveals contact. Idempotent server-side, so
-// re-viewing an already-unlocked candidate is free.
+// locked; an explicit confirm unlocks (POST /candidates/:id/unlock) and reveals
+// contact. Idempotent server-side, so re-viewing an already-unlocked candidate is free.
 //
-// Out of unlocks (402 INSUFFICIENT_DOWNLOAD_CREDITS) → "database access is
-// launching soon". Since 20 Oct 2026 the plans sell job posts only, so no plan
-// can refill unlocks — this used to open the top-up pop-up, which would have
-// sold a pack that adds none. The only unlocks today are the free trial's.
+// Since the monthly plans (2026-12) a running plan unlocks free, up to a daily limit for
+// the whole company. Old Candidate Unlocks still work when there is no plan, or when the
+// day's limit is used up. Two ways to be refused, each with its own card:
+//   • 402 INSUFFICIENT_DOWNLOAD_CREDITS — no plan and no old unlocks → "you need a plan"
+//   • 429 DAILY_UNLOCK_LIMIT_REACHED — a plan, today's limit used, no old unlocks
+// Both are matched on the `code`, never the English message.
 
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { useEffect, useRef, useState } from 'react'
@@ -18,7 +19,14 @@ import { useParams, useRouter } from 'next/navigation'
 import { ReportBlockActions } from '@/components/safety/ReportBlockActions'
 import { PreferredCities } from '@/components/employer/PreferredCities'
 import { useCredits } from '@/hooks/useCredits'
-import { ApiError, candidateAPI, type CandidateProfile, type Wallet } from '@/lib/api'
+import {
+  ApiError,
+  candidateAPI,
+  DAILY_UNLOCK_LIMIT_REACHED,
+  INSUFFICIENT_DOWNLOAD_CREDITS,
+  type CandidateProfile,
+  type Wallet,
+} from '@/lib/api'
 import { formatMonthYear } from '@/lib/jobFormat'
 import { CandidateAvatar } from '@/components/employer/CandidateAvatar'
 import { ActivelyLookingBadge } from '@/components/employer/ActivelyLookingBadge'
@@ -38,6 +46,18 @@ import { EmployerHeader } from '@/components/employer/EmployerHeader'
 import { PAGE_BOX } from '@/lib/layout'
 import { track } from '@/lib/analytics'
 
+// An unlimited plan is running and today's unlock limit is not used up yet.
+function planUnlockAvailable(w: Wallet | null): boolean {
+  if (w?.unlimited !== true) return false
+  return w.dailyUnlockLimit == null || (w.unlocksUsedToday ?? 0) < w.dailyUnlockLimit
+}
+
+// A KNOWN wallet that cannot unlock: no plan unlock left and no old Candidate Unlock. With no wallet
+// (loading, or it failed) this is false and the server decides.
+function cannotUnlock(w: Wallet | null): boolean {
+  return w !== null && !planUnlockAvailable(w) && w.download.balance === 0
+}
+
 function CandidateContent() {
   const { t } = useTranslation()
   const params = useParams<{ jobSeekerId: string }>()
@@ -52,9 +72,14 @@ function CandidateContent() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [unlocking, setUnlocking] = useState(false)
   const [unlockError, setUnlockError] = useState('')
-  const [noUnlocks, setNoUnlocks] = useState(false)
+  // Why an unlock was refused: 'plan' = no plan and no old unlocks, 'limit' = today's plan limit is used up.
+  const [refusal, setRefusal] = useState<'plan' | 'limit' | null>(null)
 
   const { wallet, reload: reloadWallet } = useCredits()
+  // Computed once for the screen: a plan unlock is available, and the buyer is a known MEMBER
+  // (only an owner can buy; with no wallet at all the role is unknown and the link stays).
+  const onPlanUnlock = planUnlockAvailable(wallet)
+  const isMember = !!wallet && wallet.role !== 'OWNER'
 
   // The cached zero a click started a reload from. useCredits only calls setWallet
   // on a successful fetch, so a different wallet object means that reload finished OK;
@@ -63,14 +88,14 @@ function CandidateContent() {
   const staleWallet = useRef<Wallet | null>(null)
 
   useEffect(() => {
-    if (!noUnlocks) staleWallet.current = null
+    if (!refusal) staleWallet.current = null
     if (!staleWallet.current || wallet === staleWallet.current) return
     staleWallet.current = null
-    if ((wallet?.download.balance ?? 0) > 0) {
-      setNoUnlocks(false)
+    if (wallet && !cannotUnlock(wallet)) {
+      setRefusal(null)
       setConfirmOpen(true)
     }
-  }, [noUnlocks, wallet])
+  }, [refusal, wallet])
 
   useEffect(() => {
     let active = true
@@ -94,14 +119,14 @@ function CandidateContent() {
     }
   }, [jobSeekerId, t])
 
-  // A known balance of exactly 0 skips the confirm and the call. While the wallet
-  // is loading or failed to load it is null, so we let the server decide (402 below).
+  // A wallet that knows there is nothing to unlock with skips the confirm and the call. While the
+  // wallet is loading or failed to load it is null, so we let the server decide (402 / 429 below).
   const handleUnlockClick = () => {
     setUnlockError('')
-    if (wallet?.download.balance === 0) {
-      setNoUnlocks(true)
+    if (wallet && cannotUnlock(wallet)) {
+      setRefusal(wallet.unlimited === true ? 'limit' : 'plan')
       staleWallet.current = wallet
-      reloadWallet() // the 0 may be stale; the effect above swaps dialogs if it was
+      reloadWallet() // the numbers may be stale; the effect above swaps dialogs if they were
       return
     }
     setConfirmOpen(true)
@@ -121,11 +146,10 @@ function CandidateContent() {
       const message = err instanceof Error ? err.message : t('employer:candidate.unlockFailed')
       // The stable `code`, not the message — MONETIZATION.md §5.1. Matching the
       // English message broke the moment the backend reworded it.
-      if (err instanceof ApiError && err.code === 'INSUFFICIENT_DOWNLOAD_CREDITS') {
+      if (err instanceof ApiError && (err.code === INSUFFICIENT_DOWNLOAD_CREDITS || err.code === DAILY_UNLOCK_LIMIT_REACHED)) {
         setConfirmOpen(false)
-        setNoUnlocks(true)
-        reloadWallet() // the shown balance was stale — the server says 0
-
+        setRefusal(err.code === DAILY_UNLOCK_LIMIT_REACHED ? 'limit' : 'plan')
+        reloadWallet() // the shown numbers were stale — the server says no
       } else {
         setUnlockError(message)
       }
@@ -213,7 +237,7 @@ function CandidateContent() {
                       onClick={handleUnlockClick}
                       className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-50 text-primary-100 rounded-lg hover:bg-primary-60 transition-colors text-sm font-medium whitespace-nowrap"
                     >
-                      <Unlock className="w-4 h-4" /> {t('employer:candidate.unlockCta')}
+                      <Unlock className="w-4 h-4" /> {t(onPlanUnlock ? 'employer:candidate.unlockCtaPlan' : 'employer:candidate.unlockCta')}
                     </button>
                   </div>
                 )}
@@ -285,8 +309,16 @@ function CandidateContent() {
               <Unlock className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-semibold mb-2">{t('employer:candidate.confirmTitle')}</h3>
-            <p className="text-sm text-[#717182] mb-1">{t('employer:candidate.confirmBody', { name: profile.fullName })}</p>
-            {wallet && (
+            <p className="text-sm text-[#717182] mb-1">
+              {t(onPlanUnlock ? 'employer:candidate.confirmBodyPlan' : 'employer:candidate.confirmBody', { name: profile.fullName })}
+            </p>
+            {/* On a plan: today's count. Otherwise: the old Candidate Unlocks left. */}
+            {onPlanUnlock && wallet?.dailyUnlockLimit != null && (
+              <p className="text-xs text-[#717182] mb-4">
+                {t('employer:candidate.confirmUsedToday', { used: wallet.unlocksUsedToday ?? 0, limit: wallet.dailyUnlockLimit })}
+              </p>
+            )}
+            {!onPlanUnlock && wallet && (
               <p className="text-xs text-[#717182] mb-4">{t('employer:candidate.confirmBalance', { count: wallet.download.balance })}</p>
             )}
             {unlockError && (
@@ -307,22 +339,38 @@ function CandidateContent() {
         </div>
       )}
 
-      {/* Out of unlocks. Nothing to buy yet: candidate database plans are
-          "launching soon" on the plans page too, with the same words. */}
-      {noUnlocks && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" onClick={() => setNoUnlocks(false)}>
+      {/* An unlock was refused. 'limit': a plan is running and today's limit is used up — nothing to
+          buy, it resets at midnight. 'plan': no plan and no old unlocks — the owner is sent to the
+          plans, a member is told to ask the owner. */}
+      {refusal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" onClick={() => setRefusal(null)}>
           <div role="dialog" aria-modal="true" aria-labelledby="no-unlocks-title" className="bg-white rounded-[16px] w-full max-w-sm p-6 relative" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => setNoUnlocks(false)} aria-label={t('buttons.close')} className="absolute right-4 top-4 text-gray-400 hover:text-black">
+            <button type="button" onClick={() => setRefusal(null)} aria-label={t('buttons.close')} className="absolute right-4 top-4 text-gray-400 hover:text-black">
               <X className="w-5 h-5" />
             </button>
             <div className="w-12 h-12 rounded-full bg-[#e3f5ff] flex items-center justify-center mb-4 text-[#236987]">
               <Lock className="w-6 h-6" />
             </div>
-            <h3 id="no-unlocks-title" className="text-lg font-semibold mb-2">{t('employer:plans.soon.title')}</h3>
-            <p className="text-sm text-[#717182]">{t('employer:plans.soon.databaseBody')}</p>
-            <button type="button" onClick={() => setNoUnlocks(false)} className="w-full mt-5 py-2.5 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50">
-              {t('buttons.close')}
-            </button>
+            <h3 id="no-unlocks-title" className="text-lg font-semibold mb-2">
+              {t(refusal === 'limit' ? 'employer:candidate.limitTitle' : 'employer:candidate.needPlanTitle')}
+            </h3>
+            <p className="text-sm text-[#717182]">
+              {refusal === 'limit'
+                ? wallet?.dailyUnlockLimit != null
+                  ? t('employer:candidate.limitBody', { limit: wallet.dailyUnlockLimit })
+                  : t('employer:candidate.limitBodyNoNumber')
+                : t(isMember ? 'employer:candidate.needPlanBodyMember' : 'employer:candidate.needPlanBody')}
+            </p>
+            <div className="flex flex-col gap-2 mt-5">
+              {refusal === 'plan' && !isMember && (
+                <Link href="/employer/plans" className="w-full py-2.5 bg-primary-50 text-primary-100 rounded-lg text-sm font-medium hover:bg-primary-60 transition-colors text-center">
+                  {t('employer:postGate.viewPlans')}
+                </Link>
+              )}
+              <button type="button" onClick={() => setRefusal(null)} className="w-full py-2.5 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50">
+                {t('buttons.close')}
+              </button>
+            </div>
           </div>
         </div>
       )}

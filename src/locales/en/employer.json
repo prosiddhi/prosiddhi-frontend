@@ -1,14 +1,14 @@
 {
   "team": {
     "logoAlt": "ProSiddhi",
-    "title": "Team seats",
-    "subtitle": "Invite teammates to your account. Seat count depends on your plan.",
+    "title": "Team users",
+    "subtitle": "Invite teammates to your account. The number of users depends on your plan.",
     "back": "Back to dashboard",
     "loading": "Loading your team…",
     "loadFailed": "Couldn't load your team.",
-    "usage": "{{used}} of {{total}} seats used",
-    "freeSeats_one": "{{count}} seat available",
-    "freeSeats_other": "{{count}} seats available",
+    "usage": "{{used}} of {{total}} users used",
+    "freeSeats_one": "{{count}} user available",
+    "freeSeats_other": "{{count}} users available",
     "roster": "Team members",
     "owner": "Owner",
     "statusActive": "Active",
@@ -16,20 +16,21 @@
     "inviteTitle": "Invite a teammate",
     "emailPlaceholder": "teammate@company.com",
     "sendInvite": "Send invite",
-    "inviteFull": "All your seats are in use. Buy a plan with more seats, or remove a teammate to free one.",
     "viewPlans": "View plans",
     "inviteCreated": "We've emailed an invite to {{email}}. You can also share this link:",
     "copyLink": "Copy link",
     "copied": "Copied",
     "expires": "Expires {{date}}",
     "statusSuspended": "Suspended",
-    "statusSuspendedHint": "This seat is paused because the plan has fewer seats than the team. The account owner can free a seat or buy a plan with more seats.",
-    "suspendedBannerTitle": "Your seat is paused",
-    "suspendedBannerBody": "Your company's plan has fewer seats than it has teammates, so this seat is paused. You can still view everything, but posting jobs and unlocking candidates are blocked until the owner upgrades the plan or frees a seat.",
+    "statusSuspendedHint": "This user is paused because the plan allows fewer users than the team has. The account owner can remove a teammate or buy a plan with more users.",
+    "suspendedBannerTitle": "Your access is paused",
+    "suspendedBannerBody": "Your company's plan allows fewer users than it has teammates, so your access is paused. You can still view everything, but posting jobs and unlocking candidates are blocked until the owner upgrades the plan or removes a teammate.",
     "pendingInvitesTitle": "Pending invites",
     "removeMemberAria": "Remove {{email}} from the team",
     "revokeInviteAria": "Cancel the invite to {{email}}",
-    "memberViewNote": "Only the account owner can invite or remove teammates."
+    "memberViewNote": "Only the account owner can invite or remove teammates.",
+    "inviteFull_one": "Your plan allows {{count}} user. Professional allows 3 and Enterprise allows 7.",
+    "inviteFull_other": "Your plan allows {{count}} users. Professional allows 3 and Enterprise allows 7."
   },
   "invite": {
     "loading": "Checking this invite…",
@@ -47,10 +48,10 @@
     "mustUseInvitedEmail": "Use {{email}} — this invite only works for that address.",
     "switchAccount": "Sign in with a different account",
     "wrongAccount": "You're signed in as {{signedInAs}}, but this invite was sent to {{invitedEmail}}. Sign in with that account to accept it.",
-    "seekerAccount": "You're signed in with a job seeker account. Team seats are for employer accounts only — sign in with an employer account to accept this invite.",
+    "seekerAccount": "You're signed in with a job seeker account. Team users are for employer accounts only — sign in with an employer account to accept this invite.",
     "invalidTitle": "This invite can't be used",
     "successTitle": "You're on the team",
-    "successBody": "Your account is now part of {{company}}. You share the same jobs, Job Posts and unlocked candidates.",
+    "successBody": "Your account is now part of {{company}}. You share the same jobs and unlocked candidates.",
     "goToDashboard": "Go to dashboard",
     "goToSignIn": "Go to sign in",
     "errors": {
@@ -58,8 +59,8 @@
       "rejected": "This invite can't be accepted with this account. Ask the person who invited you to send a new invite to the right email address.",
       "badRequest": "This invite can't be used with this account. It may have expired, already been used, or been sent to a different kind of account. Ask the person who invited you to send a new one.",
       "emailMismatch": "This invite was sent to a different email address. Sign in with the invited account to accept it.",
-      "noSeat": "This team has no free seats left. Ask the account owner to upgrade their plan or free up a seat, then try again.",
-      "workspaceConflict": "This account already runs its own company workspace with jobs, Job Posts or payments, so it cannot also hold a seat on another team. Accept the invite with a different account.",
+      "noSeat": "This team has no free users left. Ask the account owner to upgrade their plan or remove a teammate, then try again.",
+      "workspaceConflict": "This account already runs its own company workspace with jobs or payments, so it cannot also join another team. Accept the invite with a different account.",
       "rateLimited": "Too many attempts. Please wait a minute and try again.",
       "generic": "Something went wrong and we couldn't accept this invite. Please try again.",
       "notOwner": "Only the account owner can change the team. Ask them to make this change."
@@ -84,7 +85,16 @@
     "confirmBalance_other": "You have {{count}} Candidate Unlocks left.",
     "confirmCancel": "Cancel",
     "confirmUnlock": "Unlock",
-    "unlockFailed": "Couldn't unlock this candidate. Please try again."
+    "unlockFailed": "Couldn't unlock this candidate. Please try again.",
+    "unlockCtaPlan": "Unlock contact",
+    "confirmBodyPlan": "Unlock {{name}}'s contact details? You only unlock once — looking again is free.",
+    "confirmUsedToday": "{{used}} of {{limit}} unlocks used today.",
+    "limitTitle": "Daily limit reached",
+    "limitBody": "You have reached today's limit of {{limit}} unlocks. It resets at midnight.",
+    "limitBodyNoNumber": "You have reached today's unlock limit. It resets at midnight.",
+    "needPlanTitle": "You need an active plan",
+    "needPlanBody": "You need an active plan to unlock candidates.",
+    "needPlanBodyMember": "You need an active plan to unlock candidates. Ask the account owner to buy a plan."
   },
   "workers": {
     "logoAlt": "ProSiddhi",
@@ -170,38 +180,36 @@
     "successBodyPosts_one": "{{count}} Job Post was added to your balance.",
     "successBodyPosts_other": "{{count}} Job Posts were added to your balance.",
     "goToDashboard": "Go to dashboard",
-    "close": "Close"
-  },
-  "topUp": {
     "close": "Close",
-    "loading": "Loading…",
-    "cta": "Top up now",
-    "oneTime": "One-time payment — no subscription",
-    "neverExpire": "Never expires",
-    "oneTimeShort": "one-time payment",
-    "lifetime": "never expires",
-    "unavailable": "Top-up isn't available right now.",
-    "viewAllPlans": "See all plans"
+    "planActive": {
+      "title": "Your {{plan}} plan is active.",
+      "limitUntil": "Unlimited job posts and up to {{limit}} candidate unlocks a day, until {{date}}.",
+      "limit": "Unlimited job posts and up to {{limit}} candidate unlocks a day.",
+      "until": "Unlimited job posts and candidate unlocks, until {{date}}.",
+      "plain": "Unlimited job posts and candidate unlocks.",
+      "nextStarts": "Your next month of {{plan}} starts on {{date}}."
+    }
   },
   "wallet": {
-    "title": "What you have left",
-    "buyCredits": "Buy more",
+    "title": "Your plan",
     "postCredits_one": "Job Post",
     "postCredits_other": "Job Posts",
     "downloadCredits_one": "Candidate Unlock",
     "downloadCredits_other": "Candidate Unlocks",
     "expires": "Expires {{date}}",
-    "packNeverExpires": "Anything from the single-post pack never expires.",
-    "trialBanner": "Free trial — these are on us. Use them by {{date}}.",
-    "trialBannerNoDate": "Free trial — these are on us.",
-    "planExpiringSoon": "Your plan ends in {{count}} days. Any Job Posts and Candidate Unlocks left on it will be lost. Buy a plan before then to keep hiring.",
-    "planExpiringSoonMember": "Your plan ends in {{count}} days. Any Job Posts and Candidate Unlocks left on it will be lost. Ask the account owner to buy a plan before then to keep hiring.",
-    "planExpired": "Your plan has ended and anything left on it is gone. Jobs already live stay up for 3 more days. Buy a plan to keep hiring.",
-    "planExpiredMember": "Your plan has ended and anything left on it is gone. Jobs already live stay up for 3 more days. Ask the account owner to buy a plan to keep hiring.",
+    "planExpired": "Your plan has ended. Jobs already live stay up for 3 more days. Buy a plan to keep hiring.",
+    "planExpiredMember": "Your plan has ended. Jobs already live stay up for 3 more days. Ask the account owner to buy a plan to keep hiring.",
     "renew": "Buy a plan",
     "invoices": "View invoices",
-    "loading": "Loading what you have left…",
-    "error": "Couldn't load what you have left."
+    "loading": "Loading your plan…",
+    "error": "Couldn't load your plan.",
+    "planUntil": "until {{date}}",
+    "unlocksToday": "Candidate unlocks today: {{used}} of {{limit}}",
+    "noPlan": "No active plan",
+    "noPlanBody": "Choose a plan to post jobs and unlock candidates.",
+    "earlier": "From earlier purchases: {{items}}",
+    "planEndsOn": "Your plan ends on {{date}}. Buy again to keep posting.",
+    "planEndsOnMember": "Your plan ends on {{date}}. Ask the account owner to buy again to keep posting."
   },
   "invoices": {
     "navLabel": "Invoices",
@@ -263,13 +271,9 @@
     "docsPendingBody": "Upload your business documents from your profile to start the review. You can buy a plan once an admin approves your account.",
     "navLabel": "Plans",
     "heading": "Plans & pricing",
-    "subheading": "Buy job posts. Choose a plan that fits how much you hire.",
+    "subheading": "Choose a monthly plan. Unlimited job posts and candidate unlocks.",
     "seekersFree": "Free for job seekers, forever.",
-    "trialNote": "New employers get a 14-day free trial — 1 job post + 3 candidate unlocks.",
     "gstApplicable": "* + 18% GST",
-    "tabJobs": "Job posting",
-    "tabBundle": "Bundle (Jobs + Database)",
-    "tabDatabase": "Database",
     "posts_one": "{{count}} job post",
     "posts_other": "{{count}} job posts",
     "useWithin": "Use within {{days}} days",
@@ -278,7 +282,10 @@
       "PACK_SINGLE_POST": "Single Post",
       "STARTER_1M": "1 Month",
       "STARTER_3M": "3 Months",
-      "STARTER_6M": "6 Months"
+      "STARTER_6M": "6 Months",
+      "BASIC_1M": "Basic",
+      "PROFESSIONAL_1M": "Professional",
+      "ENTERPRISE_1M": "Enterprise"
     },
     "offer": {
       "bannerAll": "{{label}} — {{percent}}% off all job posting plans",
@@ -288,22 +295,15 @@
       "percentOff": "{{percent}}% OFF",
       "normalPrice": "Normal price"
     },
-    "soon": {
-      "title": "Launching soon",
-      "bundleBody": "Job posts and candidate database access together in one plan. Check back soon.",
-      "databaseBody": "Search our candidate database and see the contact details of the people you want to hire. Check back soon."
-    },
     "custom": {
       "title": "Need more? Get a custom plan",
-      "body": "More job posts, longer validity, logins for your team, or candidate database access. Tell us what you need and we'll make a plan for you.",
+      "body": "More users, a higher daily unlock limit, or something else. Tell us what you need and we'll make a plan for you.",
       "cta": "Contact sales"
     },
     "unlocksLabel": "candidate unlocks",
-    "seats": "seats",
     "neverExpires": "Never expires",
     "buy": "Buy now",
     "back": "Back to dashboard",
-    "quickTopUp": "Quick top-up",
     "logoAlt": "ProSiddhi",
     "loading": "Loading plans…",
     "error": "Couldn't load plans. Please try again.",
@@ -311,7 +311,13 @@
     "link": {
       "unavailable": "This plan link is not available. It may have ended, or the link may be wrong.",
       "seeAll": "See all plans"
-    }
+    },
+    "users_one": "{{count}} user",
+    "users_other": "{{count}} users",
+    "unlimitedPosts": "Unlimited job posts",
+    "unlimitedUnlocksLimit": "Unlimited candidate unlocks — up to {{limit}} a day",
+    "unlimitedUnlocks": "Unlimited candidate unlocks",
+    "perMonth": "/ month"
   },
   "landing": {
     "badge": "For Employers",
@@ -323,7 +329,6 @@
     "signUp": "Sign Up",
     "heroTitle": "Find Workers for Your Business Fast & Simple",
     "heroSubtitle": "Connect with top professionals and build your dream team. Post jobs, review applications, and hire faster with our advanced recruitment platform.",
-    "trialPitch": "Post your first job free — 1 job post and 3 candidate unlocks, on us.",
     "postAJob": "Post a Job",
     "contactUs": "Contact Us",
     "emailLabel": "Email Address",
@@ -446,12 +451,14 @@
     "searchLabel": "Search your jobs by title",
     "searchClear": "Clear search",
     "noSearchTitle": "No jobs found",
-    "noSearchBody": "No job in this tab has a title matching \"{{query}}\". Check the spelling or try a shorter word."
+    "noSearchBody": "No job in this tab has a title matching \"{{query}}\". Check the spelling or try a shorter word.",
+    "confirmRelistPlan": "Re-list this job for 30 more days?",
+    "confirmDeletePlan": "Delete this job? This cannot be undone.",
+    "needsPlan": "You need an active plan to re-list jobs."
   },
   "jobNew": {
     "logoAlt": "ProSiddhi",
     "backToMyJobs": "Back to My Jobs",
-    "trialNote": "This uses your free trial job post.",
     "title": "Post a Job",
     "submitLabel": "Publish Job",
     "publishFailed": "Failed to publish the job. Please try again.",
@@ -462,13 +469,9 @@
     "backToDashboard": "Back to dashboard"
   },
   "postGate": {
-    "title": "You have no Job Posts left",
-    "body": "Publishing a job uses 1 Job Post. Buy a plan, or the single-post pack, to keep hiring.",
-    "bodyMember": "Publishing a job uses 1 Job Post. Ask the account owner to buy a plan, or the single-post pack, to keep hiring.",
-    "trialEndedTitle": "Your free trial has ended",
-    "trialEndedBody": "You used your free job post. Buy a plan, or the single-post pack, to keep hiring.",
-    "trialEndedBodyMember": "Your company's free job post has been used. Ask the account owner to buy a plan, or the single-post pack, to keep hiring.",
-    "topUpNow": "Top up now",
+    "title": "You need an active plan",
+    "body": "You need an active plan to post jobs. Choose a plan to start hiring.",
+    "bodyMember": "You need an active plan to post jobs. Ask the account owner to buy a plan.",
     "viewPlans": "View plans"
   },
   "jobEdit": {
@@ -642,21 +645,17 @@
     "viewLink": "View my plans",
     "back": "Back to dashboard",
     "title": "My Plans",
-    "subtitle": "The plans and packs you have bought, and the dates they run.",
+    "subtitle": "The plans you have bought, and the dates they run.",
     "loading": "Loading your plans…",
     "error": "Couldn't load your plans.",
-    "seats": "Seats",
+    "seats": "Users",
     "seatsValue": "{{used}} of {{total}} used",
     "lastPlanEnds": "Your last plan ends on {{date}}.",
     "ownerBuysNote": "Only the account owner can buy or renew plans.",
     "balanceNote": "This is what is left across all your plans and packs together.",
     "grace": "Your plans have ended. Jobs already live stay up for a few more days. Buy a plan to keep hiring.",
     "plansHeading": "Your plans",
-    "seatsNote": "Seats are shared. Your team gets the seats of the biggest plan, not the total of all plans.",
-    "group": {
-      "starter": "Starter",
-      "pro": "Pro"
-    },
+    "seatsNote": "Users are shared. Your team gets the users of the biggest plan, not the total of all plans.",
     "billing": {
       "monthly": "Monthly",
       "quarterly": "Every 3 months",
@@ -670,18 +669,22 @@
     "endingNow": "Ending now",
     "daysLeft_one": "{{count}} day left",
     "daysLeft_other": "{{count}} days left",
-    "seatsIncluded_one": "Includes {{count}} seat",
-    "seatsIncluded_other": "Includes {{count}} seats",
+    "seatsIncluded_one": "Includes {{count}} user",
+    "seatsIncluded_other": "Includes {{count}} users",
     "granted": "Granted with this plan",
-    "packsHeading": "Packs and free trial",
+    "packsHeading": "Earlier purchases",
     "freeTrial": "Free trial",
     "neverExpires": "Never expires",
     "left": "Left",
     "neverBoughtTitle": "No plans yet",
-    "neverBoughtBody": "You haven't bought a plan or pack yet. Pick one to start hiring.",
+    "neverBoughtBody": "You haven't bought a plan yet. Pick one to start hiring.",
     "browsePlans": "See plans",
     "noneRunningTitle": "No plan is running right now",
-    "noneRunningBody": "Your earlier plans have ended. Buy a plan to keep hiring."
+    "noneRunningBody": "Your earlier plans have ended. Buy a plan to keep hiring.",
+    "unlimited": "Unlimited",
+    "unlocksTodayLabel": "Candidate unlocks today",
+    "unlocksADay": "up to {{limit}} unlocks a day",
+    "startsOn": "Starts {{date}}"
   },
   "docsPending": {
     "title": "Your account is not approved yet",

@@ -1,7 +1,7 @@
 'use client'
 
-// My Plans — the subscriptions, credit packs and trial this employer holds, each
-// with its own dates. Read-only. Data comes from the same wallet call as the
+// My Plans — the monthly plans this employer holds (and any leftover credits from earlier
+// purchases), each with its own dates. Read-only. Data comes from the same wallet call as the
 // dashboard card (GET /api/employers/me/credits via useCredits()); buying stays
 // on /employer/plans.
 //
@@ -15,8 +15,12 @@
 //   • Subscriptions run side by side, not queued. Dates are shown as returned.
 //   • A plan's `postCredits`/`downloadCredits` are what it GRANTED, not what is
 //     left. The pooled balance sits in the summary.
-//   • Seats are NOT summed: `seatCap` is the MAX over plans. Seats are shown once,
+//   • Users (seats) are NOT summed: `seatCap` is the MAX over plans. They are shown once,
 //     in the summary; each card only says how many its own plan includes.
+//   • A plan with `unlimited` grants no credits, so its card lists what it allows (unlimited
+//     posts, unlocks a day, users) instead of "0 Job Posts". A month bought early has a
+//     `startedAt` in the future and is marked "Starts {date}". Both fields are optional: an
+//     older backend sends neither, and the cards are then as they were.
 
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { useTranslation } from 'react-i18next'
@@ -31,7 +35,6 @@ const DAY_MS = 86_400_000
 // A plan ending within this many days gets the "Ends soon" badge.
 const ENDS_SOON_DAYS = 7
 
-const GROUP_KEYS: Record<string, string> = { STARTER: 'starter', PRO: 'pro' }
 const BILLING_KEYS: Record<string, string> = {
   MONTHLY: 'monthly',
   QUARTERLY: 'quarterly',
@@ -46,6 +49,12 @@ function daysUntil(iso: string | null | undefined): number | null {
   const time = new Date(iso).getTime()
   if (Number.isNaN(time)) return null
   return Math.max(0, Math.ceil((time - Date.now()) / DAY_MS))
+}
+
+/** True when `iso` is a valid date after now (a month bought early has not started yet). */
+function isFuture(iso: string): boolean {
+  const time = new Date(iso).getTime()
+  return !Number.isNaN(time) && time > Date.now()
 }
 
 /** Soonest expiry first; a missing or invalid date sorts last. */
@@ -83,19 +92,24 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
 function Summary({ wallet }: { wallet: Wallet }) {
   const { t } = useTranslation()
   const expiry = formatShortDate(wallet.planExpiresAt)
+  const unlimited = wallet.unlimited === true
+  // On a plan: posts are unlimited and unlocks are counted per day. Otherwise: the old balances.
+  const unlimitedText = t('employer:myPlans.unlimited')
+  const postValue = unlimited ? unlimitedText : String(wallet.post.balance)
+  const postLabel = t('employer:wallet.postCredits', { count: unlimited ? 2 : wallet.post.balance })
+  const unlockValue = unlimited
+    ? wallet.dailyUnlockLimit != null
+      ? `${wallet.unlocksUsedToday ?? 0} / ${wallet.dailyUnlockLimit}`
+      : unlimitedText
+    : String(wallet.download.balance)
+  const unlockLabel = unlimited
+    ? t('employer:myPlans.unlocksTodayLabel')
+    : t('employer:wallet.downloadCredits', { count: wallet.download.balance })
   return (
     <div className="bg-white border border-[#dddddd] rounded-[10px] p-5 sm:p-6 mb-8">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <Stat
-          icon={<FileText className="w-5 h-5" />}
-          value={String(wallet.post.balance)}
-          label={t('employer:wallet.postCredits', { count: wallet.post.balance })}
-        />
-        <Stat
-          icon={<Unlock className="w-5 h-5" />}
-          value={String(wallet.download.balance)}
-          label={t('employer:wallet.downloadCredits', { count: wallet.download.balance })}
-        />
+        <Stat icon={<FileText className="w-5 h-5" />} value={postValue} label={postLabel} />
+        <Stat icon={<Unlock className="w-5 h-5" />} value={unlockValue} label={unlockLabel} />
         <Stat
           icon={<Users className="w-5 h-5" />}
           value={t('employer:myPlans.seatsValue', { used: wallet.seatsUsed, total: wallet.seatCap })}
@@ -105,7 +119,7 @@ function Summary({ wallet }: { wallet: Wallet }) {
       {expiry && (
         <p className="text-sm text-[#717182] mt-4">{t('employer:myPlans.lastPlanEnds', { date: expiry })}</p>
       )}
-      <p className="text-xs text-[#717182] mt-2">{t('employer:myPlans.balanceNote')}</p>
+      {!unlimited && <p className="text-xs text-[#717182] mt-2">{t('employer:myPlans.balanceNote')}</p>}
     </div>
   )
 }
@@ -122,9 +136,11 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 function PlanCard({ plan }: { plan: HeldPlan }) {
   const { t } = useTranslation()
   const days = daysUntil(plan.expiresAt)
-  const endsSoon = days !== null && days <= ENDS_SOON_DAYS
-  const groupKey = GROUP_KEYS[plan.group]
+  // A month bought before the current one ended has not started yet.
+  const startsLater = isFuture(plan.startedAt)
+  const endsSoon = !startsLater && days !== null && days <= ENDS_SOON_DAYS
   const billingKey = BILLING_KEYS[plan.billingPeriod]
+  const unlimited = plan.unlimited === true
 
   return (
     <li className="bg-white border border-[#dddddd] rounded-[10px] p-5 sm:p-6">
@@ -132,11 +148,20 @@ function PlanCard({ plan }: { plan: HeldPlan }) {
         <div className="min-w-0">
           <h3 className="text-base sm:text-lg font-semibold text-black break-words">{plan.name}</h3>
           <p className="text-sm text-[#717182] mt-0.5">
-            {[groupKey && t(`employer:myPlans.group.${groupKey}`), billingKey && t(`employer:myPlans.billing.${billingKey}`)]
+            {[
+              billingKey && t(`employer:myPlans.billing.${billingKey}`),
+              unlimited && t('employer:plans.unlimitedPosts'),
+              unlimited && (plan.dailyUnlockLimit ? t('employer:myPlans.unlocksADay', { limit: plan.dailyUnlockLimit }) : t('employer:plans.unlimitedUnlocks')),
+            ]
               .filter(Boolean)
               .join(' · ')}
           </p>
         </div>
+        {startsLater && (
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-secondary-70 text-xs font-medium whitespace-nowrap">
+            {t('employer:myPlans.startsOn', { date: formatShortDate(plan.startedAt) })}
+          </span>
+        )}
         {endsSoon && (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium whitespace-nowrap">
             <AlertCircle className="w-3.5 h-3.5" />
@@ -158,14 +183,16 @@ function PlanCard({ plan }: { plan: HeldPlan }) {
         <Detail label={t('employer:myPlans.seats')}>
           {t('employer:myPlans.seatsIncluded', { count: plan.seats })}
         </Detail>
-        <Detail label={t('employer:myPlans.granted')}>
-          <span className="block">
-            {plan.postCredits} {t('employer:wallet.postCredits', { count: plan.postCredits })}
-          </span>
-          <span className="block">
-            {plan.downloadCredits} {t('employer:wallet.downloadCredits', { count: plan.downloadCredits })}
-          </span>
-        </Detail>
+        {!unlimited && (
+          <Detail label={t('employer:myPlans.granted')}>
+            <span className="block">
+              {plan.postCredits} {t('employer:wallet.postCredits', { count: plan.postCredits })}
+            </span>
+            <span className="block">
+              {plan.downloadCredits} {t('employer:wallet.downloadCredits', { count: plan.downloadCredits })}
+            </span>
+          </Detail>
+        )}
       </dl>
     </li>
   )
@@ -249,7 +276,9 @@ function MyPlansContent() {
     liveTrial && !hasTrialProduct
       ? { name: '', code: null, group: 'TRIAL', expiresAt: liveTrial.expiresAt }
       : null
-  const productRows = trialOnly ? [trialOnly, ...products] : products
+  // Earlier purchases show only while something is left on them.
+  const hasOldCredits = !!wallet && (wallet.post.balance > 0 || wallet.download.balance > 0 || wallet.packNeverExpires)
+  const productRows = !hasOldCredits ? [] : trialOnly ? [trialOnly, ...products] : products
 
   return (
     <div className="min-h-screen bg-[#f7fbfd] flex flex-col">
@@ -342,7 +371,7 @@ function MyPlansContent() {
               <div className="flex flex-wrap items-center gap-4">
                 {canBuy && (
                   <Link href="/employer/plans" className="text-sm text-primary-50 hover:underline">
-                    {t('employer:wallet.buyCredits')}
+                    {t('employer:wallet.renew')}
                   </Link>
                 )}
                 <Link href="/employer/invoices" className="inline-flex items-center gap-1.5 text-sm text-primary-50 hover:underline">

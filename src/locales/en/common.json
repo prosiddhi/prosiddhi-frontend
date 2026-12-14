@@ -398,7 +398,7 @@
       "rateLimited": "You have sent many reports today. Please try again tomorrow.",
       "notAvailable": "This account is no longer available.",
       "alreadyUnblocked": "This person is already unblocked.",
-      "seatSuspended": "Your seat on this company account is paused. Ask your company admin to restore it."
+      "seatSuspended": "Your access to this company account is paused. Ask your company admin to restore it."
     }
   }
 }

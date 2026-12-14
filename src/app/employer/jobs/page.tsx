@@ -5,7 +5,8 @@ import { Suspense, useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { employerAPI, ApiError, type EmployerJobTab, type Job } from '@/lib/api'
+import { employerAPI, ApiError, INSUFFICIENT_POST_CREDITS, type EmployerJobTab, type Job } from '@/lib/api'
+import { useCredits } from '@/hooks/useCredits'
 import {
   isJobAwaitingReview,
   isJobRejected,
@@ -36,7 +37,6 @@ import {
   X,
 } from 'lucide-react'
 import { EmployerHeader } from '@/components/employer/EmployerHeader'
-import { TopUpModal } from '@/components/employer/TopUpModal'
 import { showToast } from '@/lib/toast'
 
 const PAGE_SIZE = 10
@@ -145,8 +145,11 @@ function MyJobsContent() {
   const [actioningId, setActioningId] = useState<string | null>(null)
   // Transient success notice (e.g. "1 post credit refunded" after a delete).
   const [notice, setNotice] = useState('')
-  // Re-listing an expired job with no post credits left opens the top-up pop-up.
-  const [topUp, setTopUp] = useState(false)
+  // Re-listing an expired job with no plan and no old Job Posts is refused (402): say so, with a link to the plans.
+  const [needsPlan, setNeedsPlan] = useState(false)
+  // A running plan makes posting and re-listing free: no "uses 1 Job Post", no refund on delete.
+  const { wallet } = useCredits()
+  const onPlan = wallet?.unlimited === true
   // Five tabs overflow a phone, so the selected one is scrolled into view.
   const tabButtons = useRef<Partial<Record<EmployerJobTab, HTMLButtonElement | null>>>({})
 
@@ -217,14 +220,15 @@ function MyJobsContent() {
   const runAction = async (fn: () => Promise<unknown>, id: string) => {
     if (actioningId) return
     setActioningId(id)
+    setNeedsPlan(false)
     try {
       await fn()
       setReloadKey((k) => k + 1)
     } catch (err) {
-      // Only re-listing can be refused for credits (402). Offer the top-up
-      // instead of a toast that says "no credits" and leaves the employer stuck.
-      if (err instanceof ApiError && err.code === 'INSUFFICIENT_POST_CREDITS') {
-        setTopUp(true)
+      // Only re-listing can be refused for credits (402). Show the "you need a plan" card
+      // with a way forward instead of a toast that leaves the employer stuck.
+      if (err instanceof ApiError && err.code === INSUFFICIENT_POST_CREDITS) {
+        setNeedsPlan(true)
       } else {
         showToast(err instanceof Error ? err.message : t('employer:jobs.actionFailed'), 'error')
       }
@@ -234,22 +238,23 @@ function MyJobsContent() {
   }
 
   const handleActivate = (job: Job) => {
-    // Re-listing a job whose paid window has ended spends 1 Job Post, so ask
-    // first. The Expired tab is exactly those jobs — the BE picks it with the same
-    // test it bills on, so we do not re-test on the device clock. Resuming a job
-    // still inside its window (Inactive tab) is free: no prompt.
-    if (tab === 'expired' && !window.confirm(t('employer:jobs.confirmRelist'))) return
+    // Re-listing a job whose paid window has ended starts a new live period (on a plan it is
+    // free; otherwise it spends 1 Job Post), so ask first. The Expired tab is exactly those
+    // jobs — the BE picks it with the same test it bills on, so we do not re-test on the device
+    // clock. Resuming a job still inside its window (Inactive tab) is free: no prompt.
+    if (tab === 'expired' && !window.confirm(t(onPlan ? 'employer:jobs.confirmRelistPlan' : 'employer:jobs.confirmRelist'))) return
     runAction(() => employerAPI.activateJob(job.id), job.id)
   }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm(t('employer:jobs.confirmDelete'))) return
+    if (!window.confirm(t(onPlan ? 'employer:jobs.confirmDeletePlan' : 'employer:jobs.confirmDelete'))) return
     if (actioningId) return
     setActioningId(id)
     setNotice('')
     try {
       const res = await employerAPI.deleteJob(id)
-      // BE refunds 1 POST credit iff <24h old + 0 applications — confirm it.
+      // BE refunds 1 POST credit iff the job spent one, was <24h old and had 0 applications — confirm it.
+      // A job posted on a plan spent none, so `refunded` is false and nothing shows.
       if (res?.refunded) setNotice(t('employer:jobs.creditRefunded'))
       setReloadKey((k) => k + 1)
     } catch (err) {
@@ -306,6 +311,16 @@ function MyJobsContent() {
               </button>
             )}
           </div>
+
+          {needsPlan && (
+            <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-6 px-4 py-3 bg-blue-50 border border-blue-100 rounded-lg text-sm text-secondary-70">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{t('employer:jobs.needsPlan')}</span>
+              <Link href="/employer/plans" className="font-medium text-primary-50 hover:text-primary-60 transition-colors">
+                {t('employer:postGate.viewPlans')}
+              </Link>
+            </div>
+          )}
 
           {notice && (
             <div className="flex items-center gap-2 mb-6 px-4 py-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
@@ -524,8 +539,6 @@ function MyJobsContent() {
           )}
         </div>
       </main>
-
-      {topUp && <TopUpModal onClose={() => setTopUp(false)} />}
     </div>
   )
 }

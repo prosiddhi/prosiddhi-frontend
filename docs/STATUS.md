@@ -4,6 +4,8 @@
 Where it and Jira disagree, check both and fix the wrong one the same day.
 Day-to-day items live in the tracker: `../../PROSIDDHI-TRACKER.md`.
 
+**14 Dec — new pricing (three monthly plans).** Portal tasks P-1…P-8 and P-10 are built on branch `feat/pricing-monthly-plans` and wait for the backend (B-1…B-10) — they ship the same day. P-9 (legal text) is a draft for the lawyer in `docs/tasks/legal-text-pricing-2026-12-14-DRAFT.md`. Screenshots for the help guide (P-10) still need to be retaken. See [MONETIZATION.md](MONETIZATION.md) §0.
+
 **What changed since 17 Oct:**
 - **22 Oct — launched.** Staging and production moved to **Google Cloud**, and the
   website went live.

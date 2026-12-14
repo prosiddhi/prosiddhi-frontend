@@ -87,7 +87,7 @@ export function PrivatePlan({ planCode, canBuy }: { planCode: string; canBuy: bo
         </h2>
         <p className="text-base sm:text-lg lg:text-xl text-[#717182]">{t('employer:plans.subheading')}</p>
         <p className="mt-3 text-sm text-[#717182] max-w-2xl mx-auto">
-          {t('employer:plans.seekersFree')} {t('employer:plans.trialNote')}
+          {t('employer:plans.seekersFree')}
         </p>
       </div>
 

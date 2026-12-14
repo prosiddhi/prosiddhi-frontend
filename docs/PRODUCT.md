@@ -30,7 +30,7 @@ A **mobile-first, multilingual job portal connecting unskilled / blue-collar wor
 ```
 Seeker registers → completes profile → browses jobs (recommended / nearby* / search / category)
                  → applies → chats → interviews
-Employer registers → buys credits → posts a job → reviews applicants
+Employer registers → buys a monthly plan → posts a job → reviews applicants
                    → (or) searches the candidate database and pays to unlock a candidate
                    → accepts / rejects / schedules an interview → chats
 ```
@@ -111,6 +111,6 @@ TTS voice playback · skill assessment tests · job ratings & reviews · AI auto
 
 The product was scoped as a ~5-week MVP with a June QA-handover target. That date passed; the build continued and **grew well beyond the original MVP** — the employer monetization system (credits, Razorpay, GST invoices, a paid candidate database, team seats) and the 3-level taxonomy were all designed and shipped after the original plan.
 
-Pricing was originally a provisional flat ₹999/month. **That is superseded** — the confirmed model is the 8-plan credits system in [MONETIZATION.md](MONETIZATION.md).
+Pricing was originally a provisional flat ₹999/month. **That is superseded.** Since 2026-12-14 the confirmed model is three monthly plans (Basic ₹1,999, Professional ₹4,999, Enterprise ₹9,999 + GST) with unlimited job posts and a daily candidate-unlock limit — see [MONETIZATION.md](MONETIZATION.md) §0. It goes live on the backend release day; until then the credits system in §1–§3 of that file is what runs.
 
 *Superseded planning docs (charter, sprint plans, scope-lock, decisions log, execution playbook) were consolidated into this file, STATUS.md and MONETIZATION.md on 2026-07-12. They remain in git history.*

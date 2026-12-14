@@ -52,16 +52,6 @@ export const employerFaqGroups: FaqGroup[] = [
           </p>
         ),
       },
-      {
-        q: 'Is there a free trial?',
-        a: (
-          <p>
-            Yes. Every new employer gets one free trial: 1 Job Post and 3 Candidate Unlocks for 14
-            days. You can see it in My Plans. If you cannot see it, please{' '}
-            <HelpLink href="/contact">contact us</HelpLink>.
-          </p>
-        ),
-      },
     ],
   },
   {
@@ -69,7 +59,7 @@ export const employerFaqGroups: FaqGroup[] = [
     items: [
       {
         q: 'How do I post a job?',
-        a: <p>Choose Post a Job, fill in the details and submit. One Job Post is used.</p>,
+        a: <p>Choose Post a Job, fill in the details and submit. You need an active plan to post.</p>,
       },
       {
         q: 'Does my job go live straight away?',
@@ -95,11 +85,12 @@ export const employerFaqGroups: FaqGroup[] = [
         ),
       },
       {
-        q: 'Can I delete a job and get my Job Post back?',
+        q: 'Can I delete a job?',
         a: (
           <p>
-            If you delete a job within 24 hours of publishing it and nobody has applied, we give the
-            Job Post back.
+            Yes. Open My Jobs and delete it. This cannot be undone. If you posted it with a Job Post
+            from an earlier purchase, deleting it within 24 hours of publishing, before anybody has
+            applied, gives that Job Post back.
           </p>
         ),
       },
@@ -122,8 +113,10 @@ export const employerFaqGroups: FaqGroup[] = [
         q: 'What does it cost?',
         a: (
           <p>
-            See the Plans page in your account. Prices are shown before GST. GST at 18% is added at
-            checkout.
+            We have three monthly plans: Basic, Professional and Enterprise. Each one gives you
+            unlimited job posts and candidate unlocks, up to a daily unlock limit, and a different
+            number of users. See the Plans page in your account. Prices are shown before GST. GST at
+            18% is added at checkout.
           </p>
         ),
       },
@@ -143,9 +136,13 @@ export const employerFaqGroups: FaqGroup[] = [
         q: 'What happens when my plan ends?',
         a: (
           <p>
-            Job Posts and Candidate Unlocks that came with a plan are lost when the plan ends. The
-            one-time pack does not expire. After a plan ends you have 3 days’ grace. After that,
-            your live jobs are closed. See our <HelpLink href="/terms">Terms</HelpLink>.
+            A plan runs for 30 days. It does not renew by itself — buy again to keep going. If you
+            buy again before it ends, the new month starts when the current one ends, so you lose no
+            days. If you buy a bigger plan, it starts at once and the days left on the smaller plan
+            are not refunded. After a plan ends you have 3 days’ grace. After that, your live jobs
+            are closed. Job Posts and Candidate Unlocks from earlier purchases keep working until
+            they expire, and the one-time pack does not expire. See our{' '}
+            <HelpLink href="/terms">Terms</HelpLink>.
           </p>
         ),
       },
@@ -187,8 +184,10 @@ export const employerFaqGroups: FaqGroup[] = [
         q: 'What is a Candidate Unlock?',
         a: (
           <p>
-            It lets you see a candidate’s contact details. It uses 1 Candidate Unlock the first time
-            you open that person. Looking again is free.
+            It lets you see a candidate’s contact details. With a plan it is free, up to a daily
+            limit that depends on your plan. The limit is shared by everyone in your company and
+            starts again at midnight. Looking again at a candidate you have already unlocked is free
+            and does not count.
           </p>
         ),
       },

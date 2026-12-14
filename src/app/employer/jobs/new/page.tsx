@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import { JobForm } from '@/components/job/JobForm'
 import { OutOfCreditsUpsell } from '@/components/employer/OutOfCreditsUpsell'
 import { useCredits } from '@/hooks/useCredits'
-import { employerAPI, fieldErrorsByPath, teamAPI, type PostJobData } from '@/lib/api'
+import { ApiError, employerAPI, fieldErrorsByPath, INSUFFICIENT_POST_CREDITS, teamAPI, type PostJobData } from '@/lib/api'
 import { isJobAwaitingReview, isJobUnderReview } from '@/lib/applicationStatus'
 import { myJobsUrl } from '@/lib/myJobsNav'
 import { showToast } from '@/lib/toast'
@@ -16,10 +16,6 @@ import { categoryParam, track } from '@/lib/analytics'
 import { ChevronLeft, Clock, Loader2 } from 'lucide-react'
 import { EmployerHeader } from '@/components/employer/EmployerHeader'
 
-// The BE 402 message when a publish is attempted at zero POST credits
-// (job.controller). Used as the reactive-gate signal (the {kind:'POST'} payload
-// is dev-only, so we match the stable server message).
-const NO_CREDITS_RE = /insufficient\s+post\s+credit/i
 // The BE 400 when the organisation's account is not ACTIVE (job.service createJob):
 // waiting for admin approval, or suspended.
 const NOT_ACTIVE_RE = /account is not active/i
@@ -31,8 +27,8 @@ function NewJobContent() {
   const [error, setError] = useState('')
   // The BE's per-field validation errors from the last failed save, shown at the fields.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>()
-  // Reactive gate: flipped if a publish attempt is rejected for 0 credits
-  // (covers the race where the balance hit 0 after this page loaded).
+  // Reactive gate: flipped if a publish attempt is refused with 402 INSUFFICIENT_POST_CREDITS
+  // (covers the race where the plan ended after this page loaded).
   const [blockedNoCredits, setBlockedNoCredits] = useState(false)
   // The organisation's account status, when the logged-in user's own record IS
   // the organisation (see the effect below). A pending account reads 0 credits
@@ -46,14 +42,6 @@ function NewJobContent() {
   useEffect(() => {
     track('job_post_started', { category: 'none' })
   }, [])
-
-  // After a top-up, drop the reactive block and re-read the wallet. The spinner
-  // shows while it loads, and the fresh balance decides what appears: the form
-  // with a POST credit, the upsell again if it is still 0 (webhook not landed).
-  const handlePurchased = () => {
-    setBlockedNoCredits(false)
-    reloadWallet()
-  }
 
   // The employer's saved company name, offered to the optional Company Name box.
   // One attempt (the ref also stops Strict Mode's second effect run from refetching),
@@ -79,11 +67,13 @@ function NewJobContent() {
       .catch(() => {})
   }, [])
 
-  // Proactive gate: block the form when the wallet loaded and POST balance is 0.
+  // Proactive gate: block the form when the wallet loaded and there is neither a running unlimited
+  // plan nor an old Job Post. A plan customer's balance is 0 and they may post, so `unlimited` comes
+  // first. An older backend sends no `unlimited`: that reads as "no plan", as before.
   // Fail-open if the wallet couldn't load (wallet === null) — the BE 402 is the
   // real enforcement, so we don't wrongly lock a paying employer out on a fetch
   // blip.
-  const outOfCredits = blockedNoCredits || (wallet !== null && wallet.post.balance === 0)
+  const outOfCredits = blockedNoCredits || (wallet !== null && wallet.unlimited !== true && wallet.post.balance === 0)
   const notActive = blockedNotActive || (orgStatus !== null && orgStatus !== 'ACTIVE')
 
   const handleSubmit = async (data: PostJobData) => {
@@ -104,13 +94,10 @@ function NewJobContent() {
       const message = err instanceof Error ? err.message : t('employer:jobNew.publishFailed')
       if (err instanceof Error && NOT_ACTIVE_RE.test(err.message)) {
         setBlockedNotActive(true) // swap the form for the not-active notice
-      } else if (err instanceof Error && NO_CREDITS_RE.test(err.message)) {
-        setBlockedNoCredits(true) // swap the form for the upsell
-        // The wallet in hand is the pre-publish snapshot, so it still shows the
-        // credits the server has just refused. The upsell reads it to decide
-        // between "your free trial has ended" and the generic wording — without
-        // this refetch it always picks the generic one, in exactly the case the
-        // trial copy exists for.
+      } else if (err instanceof ApiError && err.code === INSUFFICIENT_POST_CREDITS) {
+        setBlockedNoCredits(true) // swap the form for the "you need a plan" card
+        // The wallet in hand is the pre-publish snapshot; re-read it so the card
+        // (and the role it shows) match what the server has just decided.
         void reloadWallet()
       } else {
         setError(message)
@@ -159,29 +146,9 @@ function NewJobContent() {
               <span className="text-sm">{t('employer:jobNew.checkingCredits')}</span>
             </div>
           ) : outOfCredits ? (
-            <OutOfCreditsUpsell wallet={wallet} onPurchased={handlePurchased} />
+            <OutOfCreditsUpsell wallet={wallet} />
           ) : (
-            <>
-              {/* Publishing silently spends a credit. When that credit is the free
-                  trial, say so here — otherwise the employer only discovers the
-                  trial existed once it is gone.
-
-                  The condition is "EVERY post credit I hold is a trial credit",
-                  not merely "I hold one". The server spends the soonest-expiring
-                  lot first, so an employer holding a subscription that lapses
-                  before their 14-day trial would spend the PAID credit under a
-                  banner promising it was free. Comparing the totals is the only
-                  claim we can prove from the wallet alone; it under-claims (stays
-                  silent for mixed wallets) rather than lying. */}
-              {wallet != null &&
-                wallet.post.balance > 0 &&
-                wallet.post.balance === (wallet.trial?.postRemaining ?? 0) && (
-                <p className="mb-5 px-3 py-2 rounded-lg bg-[#e3f5ff] text-[#236987] text-sm">
-                  {t('employer:jobNew.trialNote')}
-                </p>
-              )}
-              <JobForm submitLabel={t('employer:jobNew.submitLabel')} submitting={submitting} error={error} serverFieldErrors={fieldErrors} companyNameSuggestion={companyNameSuggestion} onSubmit={handleSubmit} />
-            </>
+            <JobForm submitLabel={t('employer:jobNew.submitLabel')} submitting={submitting} error={error} serverFieldErrors={fieldErrors} companyNameSuggestion={companyNameSuggestion} onSubmit={handleSubmit} />
           )}
         </div>
       </main>
