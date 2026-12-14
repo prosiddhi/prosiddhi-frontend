@@ -31,6 +31,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'next/navigation'
 import { X, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
+import { formatShortDate } from '@/lib/jobFormat'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   ApiError,
@@ -217,6 +218,10 @@ export function CheckoutModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [granted, setGranted] = useState<{ post: number; download: number } | null>(null)
+  // For an unlimited plan: when it is covered until, and the start of a month bought early. Read from
+  // a fresh wallet after the payment, because the plan's own dates include an early renewal. Empty
+  // strings = not known (the read failed, or an older backend), and the message then drops the date.
+  const [planDates, setPlanDates] = useState<{ until: string; nextStarts: string }>({ until: '', nextStarts: '' })
   // Payment captured but the verify call didn't confirm (network/500/401). The
   // webhook is the backstop, so credits still land — but we must NOT re-offer a
   // Pay button here or the buyer could be charged twice.
@@ -296,6 +301,29 @@ export function CheckoutModal({
   // Closing reports whether checkout found a new price, so the caller can refresh.
   const close = () => onClose(repriced !== null || priceShown !== null)
 
+  // The success line for a monthly plan: it grants no credits, so "0 job posts added" would be wrong.
+  const planActiveMessage = () => {
+    const name = planName(t, plan)
+    const until = formatShortDate(planDates.until)
+    const nextStarts = formatShortDate(planDates.nextStarts)
+    const limit = plan.dailyUnlockLimit
+    const detail = limit
+      ? until
+        ? t('employer:checkout.planActive.limitUntil', { limit, date: until })
+        : t('employer:checkout.planActive.limit', { limit })
+      : until
+        ? t('employer:checkout.planActive.until', { date: until })
+        : t('employer:checkout.planActive.plain')
+    const lines = [t('employer:checkout.planActive.title', { plan: name }), detail]
+    if (nextStarts) lines.push(t('employer:checkout.planActive.nextStarts', { plan: name, date: nextStarts }))
+    return lines.join(' ')
+  }
+  // A plan that is not unlimited (none on sale, but a private link could still sell one).
+  const creditsAddedMessage = (g: { post: number; download: number }) =>
+    g.download > 0
+      ? t('employer:checkout.successBody', { post: g.post, download: g.download })
+      : t('employer:checkout.successBodyPosts', { count: g.post })
+
   const analyticsPlanCode = privatePlan ? 'private' : plan.code
 
   // Back to the form from the repriced screen. The form fields live in this
@@ -306,6 +334,24 @@ export function CheckoutModal({
     setPriceShown(breakdownAfterReprice(repriced.invoicePreview))
     setRepriced(null)
     setError('')
+  }
+
+  // A month bought before the current one ends starts on that end date: its held plan has a
+  // `startedAt` in the future. `planExpiresAt` already counts it ("covered until"). A failed read
+  // leaves the dates empty and the success message simply has no date.
+  const loadPlanDates = async () => {
+    try {
+      const wallet = await subscriptionAPI.getCredits()
+      let nextStarts = ''
+      for (const held of wallet.plans ?? []) {
+        if (held.code === plan.code && new Date(held.startedAt).getTime() > Date.now() && held.startedAt > nextStarts) {
+          nextStarts = held.startedAt
+        }
+      }
+      if (mountedRef.current) setPlanDates({ until: wallet.planExpiresAt ?? '', nextStarts })
+    } catch {
+      /* the message has no date */
+    }
   }
 
   // Opens the Razorpay sheet for a created order. Throws if the SDK won't load.
@@ -344,6 +390,7 @@ export function CheckoutModal({
           ])
           const g = result.granted ?? { post: plan.postCredits, download: plan.downloadCredits }
           if (mountedRef.current) setGranted(g)
+          if (plan.unlimited) void loadPlanDates()
           onSuccess?.(g)
         } catch {
           // Money was taken but confirmation failed OR timed out — the webhook
@@ -499,9 +546,7 @@ export function CheckoutModal({
             <CheckCircle2 className="w-14 h-14 text-green-500 mx-auto mb-4" />
             <h3 className="text-xl font-semibold mb-2">{t('employer:checkout.successTitle')}</h3>
             <p className="text-sm text-[#717182] mb-6">
-              {granted.download > 0
-                ? t('employer:checkout.successBody', { post: granted.post, download: granted.download })
-                : t('employer:checkout.successBodyPosts', { count: granted.post })}
+              {plan.unlimited ? planActiveMessage() : creditsAddedMessage(granted)}
             </p>
             <button
               type="button"
