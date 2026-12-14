@@ -85,8 +85,8 @@ The `error` detail object is **development-only** (MONETIZATION.md §5.1), so cl
 ## Release order
 
 1. **Mobile M-1 … M-7** — the new app version goes out first, on Play and the App Store. It must work with the **old** server too (new fields optional).
-2. **Lawyer signs off** the new Terms, Refund and Delivery text (portal P-8).
-3. **Backend + website + admin, the same day.** `npm run db:migrate` **before** the API restarts. The new Terms version goes live with them (B-8 + P-8).
+2. **Lawyer signs off** the new Terms, Refund and Delivery text (portal P-9).
+3. **Backend + website + admin, the same day.** `npm run db:migrate` **before** the API restarts. The new Terms version goes live with them (B-10 + P-9).
 4. **Then raise the app floor** — `MIN_APP_VERSION_ANDROID` / `MIN_APP_VERSION_IOS` on the server — so old app versions must update. An old version would tell a paying customer "no Job Posts left", because it blocks posting on a zero balance before asking the server.
 5. **iPhone:** before the App Store submission, check Apple's current rules for an app that unlocks a subscription bought on the website (M-7).
 
@@ -94,7 +94,7 @@ The `error` detail object is **development-only** (MONETIZATION.md §5.1), so cl
 
 | # | Do this | Expected |
 |---|---|---|
-| 1 | New employer, no plan: post a job | Refused: "needs an active plan" + View plans. No trial. |
+| 1 | New employer, no plan: post a job | Refused: "needs an active plan". Website shows View plans; the app shows no button. No trial. |
 | 2 | Buy Basic on the website | Charged ₹2,358.82. Invoice says "Basic (BASIC_1M)". |
 | 3 | On Basic: post 5 jobs in a row | All succeed. Nothing counts down. |
 | 4 | On Basic: unlock 50 candidates | All succeed. The 51st is refused with the daily-limit message. Next day it works again. |
