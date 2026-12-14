@@ -2,20 +2,20 @@
 
 // Employer pricing catalog (PJP-176). Fetches the plan catalog from
 // GET /api/plans and presents it in the Figma pricing UI (node 1910:2521):
-// a tab toggle over a 4-up card grid — gradient header, big price,
-// check-bullet inclusions, "+ 18% GST".
+// a card grid — gradient header, big price, check-bullet inclusions, "+ 18% GST".
 //
 // UI style is from the mock; the DATA + rules are ours (decisions-tracker):
-//   • employers buy JOB POSTS only for now (Nazir, 20 Oct 2026): the "Job
-//     posting" tab lists the plans; "Bundle" and "Database" say "Launching soon"
-//   • card facts are our structured plan attributes (posts / validity / how
-//     long a job stays live) — NOT the mock's marketing bullets, and NO Phase-2
-//     candidate-search claim (#23)
+//   • since 2026-12-14 the catalog is three MONTHLY plans (Basic, Professional,
+//     Enterprise): unlimited job posts and unlock, a daily unlock limit, N users.
+//     A card is driven by the plan's FIELDS, not its code: `unlimited` shows the
+//     unlimited lines; a plan without it (an older backend, a private link) keeps
+//     the old credit lines
+//   • card facts are our structured plan attributes — NOT the mock's marketing
+//     bullets, and NO Phase-2 candidate-search claim (#23)
 //   • a running offer shows as the list price struck through + the offer price
 //     + a "% OFF" badge, and a sale banner above the plans. All amounts come
 //     from the server; nothing here works a price out
 //   • Buy launches the real Razorpay checkout (PJP-177)
-//   • the permanent free tier + 14-day trial stays as a callout
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,8 +26,6 @@ import { CheckoutModal } from '@/components/employer/CheckoutModal'
 import { OfferPrice } from '@/components/employer/OfferPrice'
 import { inrDigits, listPrice, planName } from '@/lib/pricing'
 import { formatShortDate } from '@/lib/jobFormat'
-
-type Tab = 'jobs' | 'bundle' | 'database'
 
 export function PlanCard({
   plan,
@@ -40,33 +38,48 @@ export function PlanCard({
 }) {
   const { t } = useTranslation()
 
-  // Inclusions (our data, mock styling). Posts are the header subtitle, so the
-  // bullets carry validity and how long a job stays live. Unlocks and seats
-  // show only when a plan adds them (today's plans: 0 unlocks, 1 seat).
-  const facts: string[] = [
-    plan.durationDays == null
-      ? t('employer:plans.neverExpires')
-      : t('employer:plans.useWithin', { days: plan.durationDays }),
-  ]
+  // Inclusions (our data, mock styling). An unlimited plan (the monthly plans)
+  // lists users, unlimited posts and unlocks with the daily limit, and how long a
+  // job stays live. Any other plan (an older backend, a private link) keeps the old
+  // lines: posts as the header subtitle, validity, unlocks and seats when it adds them.
+  const unlimited = plan.unlimited === true
+  const facts: string[] = []
+  if (unlimited) {
+    facts.push(t('employer:plans.users', { count: plan.seats }))
+    facts.push(t('employer:plans.unlimitedPosts'))
+    facts.push(
+      plan.dailyUnlockLimit
+        ? t('employer:plans.unlimitedUnlocksLimit', { limit: plan.dailyUnlockLimit })
+        : t('employer:plans.unlimitedUnlocks'),
+    )
+  } else {
+    facts.push(
+      plan.durationDays == null
+        ? t('employer:plans.neverExpires')
+        : t('employer:plans.useWithin', { days: plan.durationDays }),
+    )
+  }
   // An older backend does not send jobLiveDays — then the line is left out.
   if (plan.jobLiveDays) {
     facts.push(t('employer:plans.jobLive', { days: plan.jobLiveDays }))
   }
-  if (plan.downloadCredits > 0) {
+  if (!unlimited && plan.downloadCredits > 0) {
     facts.push(`${plan.downloadCredits} ${t('employer:plans.unlocksLabel')}`)
   }
-  if (plan.seats > 1) {
-    facts.push(`${plan.seats} ${t('employer:plans.seats')}`)
+  if (!unlimited && plan.seats > 1) {
+    facts.push(t('employer:plans.users', { count: plan.seats }))
   }
 
   return (
     <div className="bg-white border border-[#dddddd] rounded-[20px] overflow-hidden flex flex-col">
-      {/* Gradient header — title, "N job posts", price */}
+      {/* Gradient header — title, "N job posts" (old plans), price */}
       <div className="bg-gradient-to-b from-primary-20 to-white px-6 pt-6 pb-6">
         <h4 className="text-xl sm:text-2xl font-semibold text-black">{planName(t, plan)}</h4>
-        <p className="text-[16px] sm:text-[18px] text-[#717182] mt-1">
-          {t('employer:plans.posts', { count: plan.postCredits })}
-        </p>
+        {!unlimited && (
+          <p className="text-[16px] sm:text-[18px] text-[#717182] mt-1">
+            {t('employer:plans.posts', { count: plan.postCredits })}
+          </p>
+        )}
         {/* Fixed height so cards with and without an offer line up. */}
         <div className="mt-4 min-h-[28px]">
           <OfferPrice plan={plan} />
@@ -76,6 +89,9 @@ export function PlanCard({
           <span className="text-5xl sm:text-6xl font-bold leading-none tracking-tight">
             {inrDigits(plan.baseInr)}
           </span>
+          {unlimited && (
+            <span className="self-end text-base sm:text-lg text-[#717182] ml-1">{t('employer:plans.perMonth')}</span>
+          )}
         </div>
       </div>
 
@@ -144,18 +160,6 @@ function SaleBanner({ plans }: { plans: Plan[] }) {
   )
 }
 
-// A tab whose product is not on sale yet — a friendly note, nothing to buy.
-function LaunchingSoon({ body }: { body: string }) {
-  const { t } = useTranslation()
-  return (
-    <div className="max-w-xl mx-auto bg-white border border-[#dddddd] rounded-[20px] px-6 py-12 text-center">
-      <Clock className="w-10 h-10 text-primary-50 mx-auto mb-4" />
-      <h3 className="text-xl sm:text-2xl font-semibold text-black mb-2">{t('employer:plans.soon.title')}</h3>
-      <p className="text-[#717182]">{body}</p>
-    </div>
-  )
-}
-
 // "Need more?" — a custom plan through sales. No price.
 function CustomPlanCard() {
   const { t } = useTranslation()
@@ -192,7 +196,6 @@ export function PricingPlans({ canBuy }: { canBuy: boolean }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [selected, setSelected] = useState<Plan | null>(null)
-  const [tab, setTab] = useState<Tab>('jobs')
 
   // `fresh` bypasses the browser cache: used after checkout found a new price.
   const load = useCallback(async (fresh = false) => {
@@ -211,22 +214,16 @@ export function PricingPlans({ canBuy }: { canBuy: boolean }) {
     void load()
   }, [load])
 
-  // The job-post plans, cheapest first by the normal price so an offer never
-  // reorders the cards. PRO plans are retired; they are dropped here too in
-  // case the catalog migration has not run yet.
+  // The plans, cheapest first by the normal price so an offer never reorders the
+  // cards. PRO plans are retired; they are dropped here too in case the catalog
+  // migration has not run yet.
   const shown = plans
     .filter((p) => p.group !== 'PRO')
     .sort((a, b) => listPrice(a) - listPrice(b))
 
-  const TABS: { key: Tab; label: string }[] = [
-    { key: 'jobs', label: t('employer:plans.tabJobs') },
-    { key: 'bundle', label: t('employer:plans.tabBundle') },
-    { key: 'database', label: t('employer:plans.tabDatabase') },
-  ]
-
   return (
     <div className="bg-[#f8f8ff] rounded-[20px] px-4 sm:px-8 lg:px-12 py-10 sm:py-14">
-      {tab === 'jobs' && !loading && !error && <SaleBanner plans={shown} />}
+      {!loading && !error && <SaleBanner plans={shown} />}
 
       {/* Heading */}
       <div className="text-center mb-6">
@@ -237,39 +234,15 @@ export function PricingPlans({ canBuy }: { canBuy: boolean }) {
           {t('employer:plans.subheading')}
         </p>
         <p className="mt-3 text-sm text-[#717182] max-w-2xl mx-auto">
-          {t('employer:plans.seekersFree')} {t('employer:plans.trialNote')}
+          {t('employer:plans.seekersFree')}
         </p>
       </div>
 
-      {/* Job posting / Bundle / Database toggle */}
-      <div className="flex justify-center mb-8 sm:mb-10">
-        <div className="inline-flex flex-wrap justify-center bg-white border border-[#eeeeee] rounded-[24px] p-1">
-          {TABS.map((tabItem) => (
-            <button
-              key={tabItem.key}
-              type="button"
-              onClick={() => setTab(tabItem.key)}
-              aria-pressed={tab === tabItem.key}
-              className={`px-4 sm:px-6 py-2 rounded-full text-base sm:text-[18px] transition-colors ${
-                tab === tabItem.key
-                  ? 'bg-primary-50 text-primary-100 font-semibold'
-                  : 'text-[#aaaaaa] hover:text-[#717182]'
-              }`}
-            >
-              {tabItem.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {tab === 'bundle' && <LaunchingSoon body={t('employer:plans.soon.bundleBody')} />}
-      {tab === 'database' && <LaunchingSoon body={t('employer:plans.soon.databaseBody')} />}
-
-      {tab === 'jobs' && loading && (
+      {loading && (
         <p className="text-center py-12 text-[#717182]">{t('employer:plans.loading')}</p>
       )}
 
-      {tab === 'jobs' && error && !loading && (
+      {error && !loading && (
         <div className="text-center py-12">
           <p className="text-[#717182] mb-3">{t('employer:plans.error')}</p>
           <button
@@ -282,13 +255,10 @@ export function PricingPlans({ canBuy }: { canBuy: boolean }) {
         </div>
       )}
 
-      {tab === 'jobs' && !loading && !error && (
-        // `min-[1350px]:grid-cols-4`, not `lg:` (1024) — at 1024-1280px (100-125%
-        // zoom on this page's usual 1280-wide window) four columns squeezed each
-        // card too narrow and clipped the price. 1350 sits between 1280 (100%,
-        // needs 2) and 1422 (90%, already fine at 4), so those two stay untouched
-        // while 100/110/125% drop to the `sm:grid-cols-2` tier already below it.
-        <div className="grid grid-cols-1 sm:grid-cols-2 min-[1350px]:grid-cols-4 gap-5 lg:gap-6 max-w-[1400px] mx-auto">
+      {!loading && !error && (
+        // Three plans: one column on a phone, three from `lg`. Two columns in between
+        // would leave the third card alone on its own row.
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 max-w-[1400px] mx-auto">
           {shown.map((plan) => (
             <PlanCard key={plan.code} plan={plan} onBuy={setSelected} canBuy={canBuy} />
           ))}
