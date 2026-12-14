@@ -1,33 +1,32 @@
 'use client'
 
-// Employer credit-wallet card (PJP-178). Shows POST + DOWNLOAD balances, the
-// wallet's single expiry date, and a "credits never expire" note when the
-// employer holds pack credits. Data from GET /api/employers/me/credits via
-// useCredits(); `reload()` is called by checkout/post-gate after a spend/grant.
+// Employer plan card on the dashboard (PJP-178). Since the monthly plans (2026-12) it shows
+// the plan that is running — name, users, end date, unlimited posts, today's unlock count — or
+// "No active plan". Old Job Posts / Candidate Unlocks from earlier purchases show only while
+// above 0, as a small line. Data from GET /api/employers/me/credits via useCredits().
+//
+// Every new field is optional: against a backend older than this release `wallet.unlimited` is
+// undefined, and the card falls back to the two balance tiles it always had.
 
 import { useTranslation } from 'react-i18next'
 import Link from 'next/link'
-import { FileText, Unlock, Loader2, AlertCircle, Plus, Receipt, ClipboardList } from 'lucide-react'
+import { FileText, Unlock, Loader2, AlertCircle, Plus, Receipt, ClipboardList, Clock } from 'lucide-react'
 import { formatShortDate } from '@/lib/jobFormat'
 import { useCredits } from '@/hooks/useCredits'
+import type { Wallet } from '@/lib/api'
 
-// Plan-expiry nudge: derives the latest active subscription/trial expiry (max
-// of the two kinds' expiresAt) and flags "expiring soon" (≤7 days) or "expired".
-// Returns null when there's no time-bound plan (only pack / no subscription).
-function planExpiryNotice(
-  post: string | null,
-  download: string | null,
-): { level: 'soon' | 'expired'; days: number } | null {
-  const times = [post, download]
-    .filter((d): d is string => !!d)
-    .map((d) => new Date(d).getTime())
-    .filter((t) => !Number.isNaN(t))
-  if (!times.length) return null
-  const latest = Math.max(...times)
-  const now = Date.now()
-  if (latest <= now) return { level: 'expired', days: 0 }
-  const days = Math.ceil((latest - now) / 86400000)
-  return days <= 7 ? { level: 'soon', days } : null
+// Within a week of the plan ending the owner is nudged to buy again. After it ended, the 3 days
+// of grace are announced. Both read from the plan window the server sends (`planExpiresAt` is null
+// when none is running, `inGracePeriod` is true after the last one lapsed).
+const NUDGE_DAYS = 7
+
+function planEndNotice(wallet: Wallet): { level: 'soon' | 'expired'; date: string } | null {
+  if (wallet.inGracePeriod) return { level: 'expired', date: '' }
+  if (!wallet.planExpiresAt) return null
+  const ends = new Date(wallet.planExpiresAt).getTime()
+  if (Number.isNaN(ends)) return null
+  const days = Math.ceil((ends - Date.now()) / 86400000)
+  return days <= NUDGE_DAYS ? { level: 'soon', date: formatShortDate(wallet.planExpiresAt) } : null
 }
 
 function Tile({
@@ -68,13 +67,13 @@ export function CreditWallet({ className }: { className?: string }) {
     <div className={`bg-white border border-[#dddddd] rounded-[10px] p-5 sm:p-6 ${className ?? ''}`}>
       <div className="flex items-center justify-between mb-4 gap-3">
         <h2 className="text-lg sm:text-xl font-semibold text-black">{t('employer:wallet.title')}</h2>
-        {canBuy && (
+        {canBuy && !wallet?.currentPlan && (
           <Link
             href="/employer/plans"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 text-primary-100 rounded-lg hover:bg-primary-60 transition-colors text-sm whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            {t('employer:wallet.buyCredits')}
+            {t('employer:wallet.renew')}
           </Link>
         )}
       </div>
@@ -98,53 +97,67 @@ export function CreditWallet({ className }: { className?: string }) {
 
       {!loading && !error && wallet && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* `count` is required, not decorative: the tile renders
-                "{balance} {label}", so a static plural noun printed
-                "1 Job Posts". i18next picks _one/_other from this. */}
-            <Tile
-              icon={<FileText className="w-5 h-5" />}
-              label={t('employer:wallet.postCredits', { count: wallet.post.balance })}
-              balance={wallet.post.balance}
-              expiry={formatShortDate(wallet.post.expiresAt)}
-            />
-            <Tile
-              icon={<Unlock className="w-5 h-5" />}
-              label={t('employer:wallet.downloadCredits', { count: wallet.download.balance })}
-              balance={wallet.download.balance}
-              expiry={formatShortDate(wallet.download.expiresAt)}
-            />
-          </div>
-          {wallet.packNeverExpires && (
-            <p className="text-xs text-[#717182] mt-4">{t('employer:wallet.packNeverExpires')}</p>
+          {wallet.unlimited === undefined ? (
+            // An older backend: no plan fields, so show the two balances as before.
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* `count` is required, not decorative: the tile renders
+                  "{balance} {label}", so a static plural noun printed
+                  "1 Job Posts". i18next picks _one/_other from this. */}
+              <Tile
+                icon={<FileText className="w-5 h-5" />}
+                label={t('employer:wallet.postCredits', { count: wallet.post.balance })}
+                balance={wallet.post.balance}
+                expiry={formatShortDate(wallet.post.expiresAt)}
+              />
+              <Tile
+                icon={<Unlock className="w-5 h-5" />}
+                label={t('employer:wallet.downloadCredits', { count: wallet.download.balance })}
+                balance={wallet.download.balance}
+                expiry={formatShortDate(wallet.download.expiresAt)}
+              />
+            </div>
+          ) : wallet.currentPlan ? (
+            <div className="space-y-1">
+              <p className="text-base sm:text-lg font-semibold text-black">
+                {[
+                  wallet.currentPlan.name,
+                  t('employer:plans.users', { count: wallet.currentPlan.seats }),
+                  t('employer:wallet.planUntil', { date: formatShortDate(wallet.currentPlan.expiresAt) }),
+                ].join(' · ')}
+              </p>
+              <p className="text-sm text-[#717182]">{t('employer:plans.unlimitedPosts')}</p>
+              <p className="text-sm text-[#717182]">
+                {wallet.dailyUnlockLimit != null
+                  ? t('employer:wallet.unlocksToday', { used: wallet.unlocksUsedToday ?? 0, limit: wallet.dailyUnlockLimit })
+                  : t('employer:plans.unlimitedUnlocks')}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <p className="text-base sm:text-lg font-semibold text-black">{t('employer:wallet.noPlan')}</p>
+              <p className="text-sm text-[#717182]">
+                {t(canBuy ? 'employer:wallet.noPlanBody' : 'employer:myPlans.ownerBuysNote')}
+              </p>
+            </div>
           )}
 
-          {/* The trial is worth ~₹589 and we used to show it as a bare number beside
-              a Buy button, which reads as a bill rather than a gift. Say it plainly.
-              Rendered above the expiry nudge so "this is free" is read before
-              "this runs out".
-
-              The date MUST come from `trial.expiresAt`, not `post.expiresAt` —
-              the latter is the max across all sources, so an employer holding a
-              plan as well would be shown the plan's date and miss the 14-day
-              window. When the trial carries no expiry there is no deadline to
-              announce, so the dateless variant is used instead of printing an
-              empty one. */}
-          {(() => {
-            const trial = wallet.trial
-            if (!trial || (trial.postRemaining === 0 && trial.downloadRemaining === 0)) return null
-            const by = formatShortDate(trial.expiresAt)
-            return (
-              <p className="mt-4 px-3 py-2 rounded-lg bg-[#e3f5ff] text-[#236987] text-sm">
-                {by
-                  ? t('employer:wallet.trialBanner', { date: by })
-                  : t('employer:wallet.trialBannerNoDate')}
-              </p>
-            )
-          })()}
+          {/* Old credits show only while they last, so a plan customer is not shown two zeros. */}
+          {wallet.unlimited !== undefined && (wallet.post.balance > 0 || wallet.download.balance > 0) && (
+            <p className="text-xs text-[#717182] mt-3">
+              {t('employer:wallet.earlier', {
+                items: [
+                  wallet.post.balance > 0 && `${wallet.post.balance} ${t('employer:wallet.postCredits', { count: wallet.post.balance })}`,
+                  wallet.download.balance > 0 &&
+                    `${wallet.download.balance} ${t('employer:wallet.downloadCredits', { count: wallet.download.balance })}`,
+                ]
+                  .filter(Boolean)
+                  .join(', '),
+              })}
+            </p>
+          )}
 
           {(() => {
-            const notice = planExpiryNotice(wallet.post.expiresAt, wallet.download.expiresAt)
+            const notice = planEndNotice(wallet)
             if (!notice) return null
             return (
               <div
@@ -152,13 +165,11 @@ export function CreditWallet({ className }: { className?: string }) {
                   notice.level === 'expired' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'
                 }`}
               >
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <Clock className="w-4 h-4 flex-shrink-0" />
                 <span>
                   {notice.level === 'expired'
                     ? t(canBuy ? 'employer:wallet.planExpired' : 'employer:wallet.planExpiredMember')
-                    : t(canBuy ? 'employer:wallet.planExpiringSoon' : 'employer:wallet.planExpiringSoonMember', {
-                        count: notice.days,
-                      })}
+                    : t(canBuy ? 'employer:wallet.planEndsOn' : 'employer:wallet.planEndsOnMember', { date: notice.date })}
                 </span>
                 {canBuy && (
                   <Link href="/employer/plans" className="underline font-medium whitespace-nowrap">
