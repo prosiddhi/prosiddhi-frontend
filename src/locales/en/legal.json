@@ -62,7 +62,7 @@
       "items": [
         "Once a plan is added to your account, it cannot be cancelled and is not refundable.",
         "A plan runs for 30 days. It does not renew by itself, so you do not need to cancel anything. To continue, buy a plan again.",
-        "If you buy a bigger plan while one is running, the bigger plan starts at once. We do not refund the days left on the smaller plan.",
+        "If you buy a plan with more users while one is running, it starts at once. We do not refund the days left on the smaller plan.",
         "If you bought Job Posts or Candidate Unlocks before we moved to monthly plans, they work until they expire, as they were sold to you."
       ]
     },
@@ -547,10 +547,12 @@
         "blocks": [
           {
             "list": [
-              "Employers buy monthly plans: Basic, Professional and Enterprise. A plan lets you publish any number of jobs and unlock any number of candidates' contact details while it runs, up to a daily limit on unlocks that depends on the plan. The plans also differ in how many users (teammates) can use the account. Prices are shown before GST; GST at 18% is added at checkout.",
+              "Employers buy monthly plans: Basic, Professional and Enterprise. While a plan runs, you can publish any number of jobs, and unlock candidates' contact details up to a daily limit. Each job is still checked by our team and must follow these terms. The plans differ in price, in how many users (teammates) can use the account, and in the daily unlock limit; all three are shown on the Plans page before you pay. Prices are shown before GST; GST at 18% is added at checkout.",
+              "A plan you buy keeps the price, the number of users and the daily unlock limit shown when you bought it, even if we change our plans later.",
               "A plan runs for 30 days from the day it starts. It does not renew by itself. To continue, you buy a plan again.",
-              "If you buy again before your plan ends, the new month starts when the current one ends, so you do not lose any days. If you buy a bigger plan while one is running, the bigger plan starts at once, and we do not refund the days left on the smaller plan. If more than one plan is running, you get the most users and the highest daily unlock limit of them.",
+              "If you buy the same plan or a smaller one before your plan ends, it starts when your current plan ends, so you do not lose any days. If you buy a plan with more users while one is running, it starts at once, and we do not refund the days left on the smaller plan. If more than one plan is running, you get the most users and the highest daily unlock limit of them.",
               "The daily unlock limit is shared by everyone in your company. It starts again at midnight India time. Opening a candidate you have already unlocked does not count towards it.",
+              "If your company has more users than your plan allows (for example, when a bigger plan ends), the most recently added users are paused until there is room for them again — for example, when you buy a plan with more users, or remove a user. The account owner is never paused.",
               "Payments are taken by Razorpay. We do not receive or store your card, UPI or bank details.",
               "We issue a GST invoice for every purchase, which you can download from your account.",
               "A published job stays live for 30 days. When a plan ends you have 3 days' grace: live jobs stay live and unlocked candidates stay visible, but you cannot post or unlock. After that, your live jobs are closed.",
@@ -566,8 +568,8 @@
         "blocks": [
           {
             "list": [
-              "You can delete your account at any time — see <delete>how to delete your account</delete>. Earlier purchases are not refunded, except as our Refund & Cancellation Policy says.",
-              "We may suspend or close an account that breaks these terms or the law, puts other users at risk, or that the law requires us to close. If we close your account for no fault of yours, we will tell you why.",
+              "You can delete your account at any time — see <delete>how to delete your account</delete>. A running plan and earlier purchases are not refunded, except as our Refund & Cancellation Policy says.",
+              "We may suspend or close an account that breaks these terms or the law, puts other users at risk, or that the law requires us to close. While an account is suspended, its plan cannot be used, and the plan's days keep running. If we close your account for no fault of yours, we will tell you why.",
               "What happens to your information when an account is closed is explained in our <privacy>Privacy Policy</privacy>."
             ]
           }
@@ -740,7 +742,7 @@
       },
       "credits": {
         "q": "How do plans work?",
-        "a": "We have three monthly plans: Basic, Professional and Enterprise. While a plan runs you can publish any number of jobs and unlock any number of candidates, up to a daily limit that depends on the plan. Looking at a candidate you already unlocked is free and does not count. A plan runs for 30 days and does not renew by itself. You can see your plan on your dashboard and in My Plans, and prices on the Plans page."
+        "a": "We have three monthly plans: Basic, Professional and Enterprise. While a plan runs you can publish any number of jobs, and unlock candidates up to a daily limit that depends on the plan. Looking at a candidate you already unlocked is free and does not count. A plan runs for 30 days and does not renew by itself. You can see your plan on your dashboard and in My Plans, and prices on the Plans page."
       },
       "postJob": {
         "q": "How do I post and manage a job?",
