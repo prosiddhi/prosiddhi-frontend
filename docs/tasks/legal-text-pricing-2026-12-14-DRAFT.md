@@ -1,6 +1,6 @@
 # ProSiddhi — proposed legal text for the new employer plans
 
-**Draft for legal review. Not published. English only.**
+**Draft for legal review.**
 
 ProSiddhi is a job platform. Job seekers use it free. Employers pay. We are changing what employers buy, so some wording in our Terms of Use, Refund & Cancellation Policy, Delivery Policy and Privacy Policy must change. Please review the proposed text below.
 
@@ -48,8 +48,8 @@ Anything in **[brackets]** is a question for you.
 
 ### What was removed
 
-- The free trial (item 6 today).
-- The refund of a Job Post for a deleted job (item 7 today). It moves to the Refund & Cancellation Policy, see section 2.
+- The free trial.
+- The refund of a Job Post for a deleted job (item 7 today). It moves to the Refund & Cancellation Policy (see section 2 of this document, "Deleting a job soon after posting").
 
 **[Question: the old Terms say the one-time single-post pack never expires. Do we still have to keep that promise for people who already bought it?]**
 
