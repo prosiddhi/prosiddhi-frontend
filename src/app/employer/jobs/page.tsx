@@ -407,6 +407,8 @@ function MyJobsContent() {
               {jobs.map((job) => {
                 const busy = actioningId === job.id
                 const isActive = job.status === 'ACTIVE'
+                // An expired job is never deactivated, whatever its status: Activate re-lists it.
+                const showDeactivate = isActive && tab !== 'expired'
                 const awaitingReview = isJobAwaitingReview(job)
                 const rejected = isJobRejected(job)
                 // In the Pending Review tab every row is waiting for an admin — a live one
@@ -463,18 +465,16 @@ function MyJobsContent() {
                           </Link>
                         )}
                         {/* An expired job is never deactivated. One still marked Active is
-                            waiting for the nightly sweep, and the BE ignores Activate on it,
-                            so it gets neither button until it turns Inactive. */}
-                        {isActive ? (
-                          tab !== 'expired' && (
-                            <button
-                              onClick={() => runAction(() => employerAPI.deactivateJob(job.id), job.id)}
-                              disabled={busy}
-                              className="inline-flex items-center gap-1.5 px-3 py-2 border border-amber-300 text-amber-700 rounded-lg text-sm hover:bg-amber-50 transition-colors disabled:opacity-60"
-                            >
-                              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PowerOff className="w-4 h-4" />} {t('employer:jobs.deactivate')}
-                            </button>
-                          )
+                            waiting for the nightly sweep; Activate re-lists it (BE, 2026-12-21),
+                            so the Expired tab offers Activate whatever the status. */}
+                        {showDeactivate ? (
+                          <button
+                            onClick={() => runAction(() => employerAPI.deactivateJob(job.id), job.id)}
+                            disabled={busy}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 border border-amber-300 text-amber-700 rounded-lg text-sm hover:bg-amber-50 transition-colors disabled:opacity-60"
+                          >
+                            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PowerOff className="w-4 h-4" />} {t('employer:jobs.deactivate')}
+                          </button>
                         ) : !rejectedTab && canActivateJob(job) && (
                           <button
                             onClick={() => handleActivate(job)}

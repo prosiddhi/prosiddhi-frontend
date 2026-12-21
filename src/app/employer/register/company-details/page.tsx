@@ -73,8 +73,7 @@ export default function CompanyDetailsPage() {
   // the pending push with a bounce to /employer/register. For a corporate
   // employer that is the worst landing available: the account is
   // PENDING_DOCUMENTS, and the push they lost was the one carrying them to the
-  // upload screen they must complete to be approved — which is also what starts
-  // their 14-day trial clock.
+  // upload screen they must complete to be approved.
   //
   // Per-page, not on the context: the provider outlives this page, and a
   // flow-wide flag would also disable the guards on steps a user can navigate
@@ -203,7 +202,7 @@ export default function CompanyDetailsPage() {
         acceptTerms: true,
       })
 
-      // Creates the account PENDING_DOCUMENTS — no trial credits until an admin
+      // Creates the account PENDING_DOCUMENTS — it stays that way until an admin
       // approves the documents they upload next. The session comes back with the
       // account, which matters most here: without one they cannot reach the
       // upload screen that gets them approved at all. A failed follow-up login

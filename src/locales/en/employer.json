@@ -454,7 +454,7 @@
     "noSearchBody": "No job in this tab has a title matching \"{{query}}\". Check the spelling or try a shorter word.",
     "confirmRelistPlan": "Re-list this job for 30 more days?",
     "confirmDeletePlan": "Delete this job? This cannot be undone.",
-    "needsPlan": "You need an active plan to re-list jobs."
+    "needsPlan": "You need an active plan to activate this job."
   },
   "jobNew": {
     "logoAlt": "ProSiddhi",

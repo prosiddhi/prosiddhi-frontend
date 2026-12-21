@@ -200,6 +200,8 @@ function PlanCard({ plan }: { plan: HeldPlan }) {
 
 function ProductRow({ product, wallet }: { product: HeldProduct; wallet: Wallet }) {
   const { t } = useTranslation()
+  // No new trial is granted since 2026-12-14, but the BE still returns the trial of an
+  // employer who got one before; those run out by 28 Dec. Remove this branch after that.
   const isTrial = product.group === 'TRIAL'
   // The trial's own deadline is `wallet.trial.expiresAt`; `product.expiresAt` is the
   // same lot's date. Prefer the wallet's, which is what the dashboard banner uses.
