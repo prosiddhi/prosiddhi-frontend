@@ -277,7 +277,8 @@
     "posts_one": "{{count}} job post",
     "posts_other": "{{count}} job posts",
     "useWithin": "Use within {{days}} days",
-    "jobLive": "Each job stays live for {{days}} days while your plan is active",
+    "jobLive": "Each job stays live for {{days}} days",
+    "jobLiveOnPlan": "Each job stays live for {{days}} days while your plan is active",
     "names": {
       "PACK_SINGLE_POST": "Single Post",
       "STARTER_1M": "1 Month",

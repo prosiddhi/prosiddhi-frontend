@@ -61,7 +61,8 @@ export function PlanCard({
   }
   // An older backend does not send jobLiveDays — then the line is left out.
   if (plan.jobLiveDays) {
-    facts.push(t('employer:plans.jobLive', { days: plan.jobLiveDays }))
+    // Only a running (unlimited) plan ends a job's life; a pack never expires.
+    facts.push(t(unlimited ? 'employer:plans.jobLiveOnPlan' : 'employer:plans.jobLive', { days: plan.jobLiveDays }))
   }
   if (!unlimited && plan.downloadCredits > 0) {
     facts.push(`${plan.downloadCredits} ${t('employer:plans.unlocksLabel')}`)
@@ -93,7 +94,7 @@ export function PlanCard({
             <span className="self-end text-base sm:text-lg text-[#717182] ml-1">
               {/* The label follows the plan's length: a 30-day plan is "/ month", any other
                   length (15, 1 ...) says its days. An older backend sends none: "/ month". */}
-              {plan.durationDays == null || plan.durationDays === 30
+              {!plan.durationDays || plan.durationDays === 30
                 ? t('employer:plans.perMonth')
                 : t('employer:plans.perDays', { count: plan.durationDays })}
             </span>
