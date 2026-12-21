@@ -205,7 +205,7 @@ export default function AccountSetupPage() {
       setNeedsReverify(null)
 
       // Creates the account waiting for admin approval (PENDING_ADMIN_APPROVAL).
-      // The trial credits are granted when an admin approves it. No verification
+      // The account waits for an admin to approve it. No verification
       // step follows.
       const created = await employerAPI.registerIndividual({
         email: data.email,

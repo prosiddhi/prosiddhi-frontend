@@ -551,7 +551,6 @@
               "We issue a GST invoice for every purchase, which you can download from your account.",
               "Job Posts and Candidate Unlocks that come with a plan expire when the plan ends, and unused ones are lost. Those from the one-time pack do not expire. The ones closest to expiring are used first.",
               "A published job stays live for 30 days. When a plan ends you have 3 days' grace: live jobs stay live and unlocked candidates stay visible, but you cannot post or unlock. After that, your live jobs are closed.",
-              "Every new employer gets one free trial: 1 Job Post and 3 Candidate Unlocks for 14 days.",
               "If you delete a job within 24 hours of publishing it and nobody has applied, we give the Job Post back.",
               "Purchases cannot be cancelled and are not refundable, except as our <refund>Refund & Cancellation Policy</refund> says — for example, we always refund failed or duplicate payments. How plans are delivered is in our <delivery>Delivery Policy</delivery>."
             ]
@@ -738,7 +737,7 @@
       },
       "credits": {
         "q": "How do credits work?",
-        "a": "There are two kinds. A Job Post is used each time you publish a job. A Candidate Unlock is used the first time you open a candidate's contact details. Looking at a candidate you already unlocked costs nothing more. They come in plans, and a plan's Job Posts and Candidate Unlocks are lost when it ends, except the single-post pack, which never expires. New employers get a free trial. You can see what you have left on your dashboard, and prices on the Plans page."
+        "a": "There are two kinds. A Job Post is used each time you publish a job. A Candidate Unlock is used the first time you open a candidate's contact details. Looking at a candidate you already unlocked costs nothing more. They come in plans, and a plan's Job Posts and Candidate Unlocks are lost when it ends, except the single-post pack, which never expires. You can see what you have left on your dashboard, and prices on the Plans page."
       },
       "postJob": {
         "q": "How do I post and manage a job?",
