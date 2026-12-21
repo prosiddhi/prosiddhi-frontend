@@ -90,7 +90,13 @@ export function PlanCard({
             {inrDigits(plan.baseInr)}
           </span>
           {unlimited && (
-            <span className="self-end text-base sm:text-lg text-[#717182] ml-1">{t('employer:plans.perMonth')}</span>
+            <span className="self-end text-base sm:text-lg text-[#717182] ml-1">
+              {/* The label follows the plan's length: a 30-day plan is "/ month", any other
+                  length (15, 1 ...) says its days. An older backend sends none: "/ month". */}
+              {plan.durationDays == null || plan.durationDays === 30
+                ? t('employer:plans.perMonth')
+                : t('employer:plans.perDays', { count: plan.durationDays })}
+            </span>
           )}
         </div>
       </div>
