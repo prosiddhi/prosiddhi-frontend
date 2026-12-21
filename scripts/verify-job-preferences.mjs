@@ -60,6 +60,17 @@ expect('the rest of the user is kept', sessionUserFrom({ user, needsJobPreferenc
 expect('a reply without the flag leaves the user as it was', sessionUserFrom({ user }), user)
 expect('a reply without the flag adds no key', 'needsJobPreferences' in sessionUserFrom({ user }), false)
 expect('a non-boolean flag is ignored', 'needsJobPreferences' in sessionUserFrom({ user, needsJobPreferences: 'true' }), false)
+expect('needsCompanyName true is copied onto the user', sessionUserFrom({ user, needsCompanyName: true }).needsCompanyName, true)
+expect('needsCompanyName false is copied onto the user', sessionUserFrom({ user, needsCompanyName: false }).needsCompanyName, false)
+expect('a reply without needsCompanyName adds no key', 'needsCompanyName' in sessionUserFrom({ user }), false)
+expect('a non-boolean needsCompanyName is ignored', 'needsCompanyName' in sessionUserFrom({ user, needsCompanyName: 'true' }), false)
+expect(
+  'both flags land together',
+  (({ needsJobPreferences, needsCompanyName }) => [needsJobPreferences, needsCompanyName])(
+    sessionUserFrom({ user, needsJobPreferences: true, needsCompanyName: true }),
+  ),
+  [true, true],
+)
 expect('the reply user is not mutated', 'needsJobPreferences' in user, false)
 // (The end-to-end "login reply -> gate" checks sit below, after the gate helper they use.)
 

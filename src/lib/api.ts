@@ -548,7 +548,11 @@ async function runRestore(): Promise<RestoreOutcome> {
     }
     if (!res.ok) return { kind: 'unavailable' }
 
-    const data = (body as { data?: { token?: unknown; user?: unknown; needsJobPreferences?: unknown } } | null)?.data
+    const data = (
+      body as {
+        data?: { token?: unknown; user?: unknown; needsJobPreferences?: unknown; needsCompanyName?: unknown }
+      } | null
+    )?.data
     const token = data?.token
     const user = data?.user as AuthUser | undefined
     if (typeof token !== 'string' || token.split('.').length !== 3) return { kind: 'unavailable' }
@@ -561,11 +565,16 @@ async function runRestore(): Promise<RestoreOutcome> {
     accessToken = token
     sessionRole = user.role
     const needsJobPreferences = data?.needsJobPreferences
+    const needsCompanyName = data?.needsCompanyName
     return {
       kind: 'ok',
       token,
-      // Same as sessionUserFrom() does for a login reply: the flag rides beside `user`.
-      user: typeof needsJobPreferences === 'boolean' ? { ...user, needsJobPreferences } : user,
+      // Same as sessionUserFrom() does for a login reply: the flags ride beside `user`.
+      user: {
+        ...user,
+        ...(typeof needsJobPreferences === 'boolean' && { needsJobPreferences }),
+        ...(typeof needsCompanyName === 'boolean' && { needsCompanyName }),
+      },
     }
   } catch {
     return { kind: 'unavailable' }
@@ -882,6 +891,13 @@ export interface AuthUser {
    * Absent on a session stored before this field existed, and for employers: read as false.
    */
   needsJobPreferences?: boolean
+  /**
+   * A business-employer owner whose company name is empty (a Google or Apple business sign-up, or
+   * an older account). Copied in from the login or refresh reply by `sessionUserFrom`; the BE sends
+   * it beside `user`. The BE does not enforce it, so CompanyNameGate asks for the name.
+   * Absent on a session stored before this field existed: read as false.
+   */
+  needsCompanyName?: boolean
 }
 
 export interface LoginResult {
@@ -893,6 +909,8 @@ export interface LoginResult {
    * never needs it: registration cannot finish without a city and a job preference.
    */
   needsJobPreferences?: boolean
+  /** Beside `user`, like `needsJobPreferences`. Optional so the portal can deploy ahead of the BE. */
+  needsCompanyName?: boolean
 }
 
 // Google login returns the standard login payload plus two routing flags:

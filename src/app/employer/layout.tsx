@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
+import { CompanyNameGate } from '@/components/auth/CompanyNameGate'
 import { Footer } from '@/components/home/Footer'
 import { EmployerBottomNav } from '@/components/navigation/EmployerBottomNav'
 import { inSameSection, rememberEmployerPage } from '@/lib/employerBackNav'
@@ -41,6 +42,7 @@ export default function EmployerLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <CompanyNameGate />
       {children}
       {showFooter && <Footer audience="employer" width="wide" />}
       <EmployerBottomNav />

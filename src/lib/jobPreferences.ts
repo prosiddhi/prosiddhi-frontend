@@ -15,13 +15,20 @@ import { JOB_PREFERENCES_ROUTE } from '@/lib/routes'
 //     bad one.
 
 /**
- * The user to hand to login(): the reply's `user`, plus its `needsJobPreferences` when the
- * reply carries one (an older BE, and the register reply, do not).
+ * The user to hand to login(): the reply's `user`, plus its `needsJobPreferences` and
+ * `needsCompanyName` when the reply carries them (an older BE, and the register reply, do not).
  */
-export function sessionUserFrom(result: { user: AuthUser; needsJobPreferences?: boolean }): AuthUser {
-  return typeof result.needsJobPreferences === 'boolean'
-    ? { ...result.user, needsJobPreferences: result.needsJobPreferences }
-    : result.user
+export function sessionUserFrom(result: {
+  user: AuthUser
+  needsJobPreferences?: boolean
+  needsCompanyName?: boolean
+}): AuthUser {
+  const { needsJobPreferences, needsCompanyName } = result
+  return {
+    ...result.user,
+    ...(typeof needsJobPreferences === 'boolean' && { needsJobPreferences }),
+    ...(typeof needsCompanyName === 'boolean' && { needsCompanyName }),
+  }
 }
 
 /**

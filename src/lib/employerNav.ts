@@ -6,6 +6,7 @@
  * The first three tabs and Post a Job are the same links the desktop header carries; the
  * More sheet holds the rest of what the account menu lists.
  */
+import { COMPANY_NAME_ROUTE } from '@/lib/routes'
 import { isPathUnder, type SeekerMoreItem } from '@/lib/seekerNav'
 
 export type EmployerNavTab = 'dashboard' | 'jobs' | 'workers' | 'postJob'
@@ -65,7 +66,7 @@ export function isEmployerMoreActive(pathname: string | null | undefined): boole
  * Focused single-task screens: the public landing page, the sign-up steps and the
  * invite-accept screen. They carry neither the site footer nor the bottom bar.
  */
-const FOCUSED_ROUTES = ['/employer/welcome', '/employer/register', '/employer/team/accept']
+const FOCUSED_ROUTES = ['/employer/welcome', '/employer/register', '/employer/team/accept', COMPANY_NAME_ROUTE]
 
 export function isFocusedEmployerRoute(pathname: string | null | undefined): boolean {
   return !!pathname && FOCUSED_ROUTES.some((p) => isPathUnder(pathname, p))
