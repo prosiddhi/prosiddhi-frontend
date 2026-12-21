@@ -697,5 +697,10 @@
   "accountReview": {
     "title": "Your account is awaiting admin approval",
     "body": "You can post jobs and buy plans once an admin approves your profile."
+  },
+  "companyName": {
+    "title": "What is your company called?",
+    "body": "Job seekers see this name on your jobs. You can add the rest of your company details later in Profile.",
+    "errorSave": "Could not save the company name. Please try again."
   }
 }
