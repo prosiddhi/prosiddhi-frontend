@@ -407,6 +407,8 @@ function MyJobsContent() {
               {jobs.map((job) => {
                 const busy = actioningId === job.id
                 const isActive = job.status === 'ACTIVE'
+                // An expired job is never deactivated, whatever its status: Activate re-lists it.
+                const showDeactivate = isActive && tab !== 'expired'
                 const awaitingReview = isJobAwaitingReview(job)
                 const rejected = isJobRejected(job)
                 // In the Pending Review tab every row is waiting for an admin — a live one
@@ -465,7 +467,7 @@ function MyJobsContent() {
                         {/* An expired job is never deactivated. One still marked Active is
                             waiting for the nightly sweep; Activate re-lists it (BE, 2026-12-21),
                             so the Expired tab offers Activate whatever the status. */}
-                        {isActive && tab !== 'expired' && (
+                        {showDeactivate ? (
                           <button
                             onClick={() => runAction(() => employerAPI.deactivateJob(job.id), job.id)}
                             disabled={busy}
@@ -473,8 +475,7 @@ function MyJobsContent() {
                           >
                             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <PowerOff className="w-4 h-4" />} {t('employer:jobs.deactivate')}
                           </button>
-                        )}
-                        {(!isActive || tab === 'expired') && !rejectedTab && canActivateJob(job) && (
+                        ) : !rejectedTab && canActivateJob(job) && (
                           <button
                             onClick={() => handleActivate(job)}
                             disabled={busy}
