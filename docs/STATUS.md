@@ -1,10 +1,13 @@
 # ProSiddhi — Status
 
-**Updated 2026-11-23.** This is the one page that says where the project stands.
+**Updated 2026-12-17.** This is the one page that says where the project stands.
 Where it and Jira disagree, check both and fix the wrong one the same day.
 Day-to-day items live in the tracker: `../../PROSIDDHI-TRACKER.md`.
 
-**14 Dec — new pricing (three monthly plans).** Portal tasks P-1…P-8 and P-10 are built on branch `feat/pricing-monthly-plans` and wait for the backend (B-1…B-10) — they ship the same day. P-9 (legal text) is a draft for the lawyer in `docs/tasks/legal-text-pricing-2026-12-14-DRAFT.md`. Screenshots for the help guide (P-10) still need to be retaken. See [MONETIZATION.md](MONETIZATION.md) §0.
+**17 Dec — new pricing (three monthly plans): merged to staging, not on production yet.** Portal tasks P-1…P-8 and P-10 are done and merged from `feat/pricing-monthly-plans` (10 commits). They need the backend (B-1…B-10) and go to production the same day as it. Not yet tested against the new backend fields or in a browser — test on staging first. ⚠️ Old backend + this portal = the top-up and trial routes stop working. See [MONETIZATION.md](MONETIZATION.md) §0.
+- **Still open:** retake 5 help screenshots (08, 09, 13b, 14b, 20) · native-reader check of the 9 non-English translations (Odia, Telugu, Bengali use the loanword "user").
+- **P-9 (legal text):** draft is written (`docs/tasks/legal-text-pricing-2026-12-14-DRAFT.md`) but **not sent yet**. Bharath to send it to Nazir, Nazir to pass it to the lawyer. It is not in the app until the lawyer approves.
+- **Left for later:** hardcoded "Professional 3 / Enterprise 7" in `team.inviteFull` · a shared `planAccess` helper · "next month starts" uses the browser clock.
 
 **What changed since 17 Oct:**
 - **22 Oct — launched.** Staging and production moved to **Google Cloud**, and the
