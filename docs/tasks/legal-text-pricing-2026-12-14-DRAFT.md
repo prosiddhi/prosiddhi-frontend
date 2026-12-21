@@ -1,6 +1,6 @@
 # ProSiddhi — proposed legal text for the new employer plans
 
-**Draft for legal review. Not published. English only.**
+**Draft for legal review.**
 
 ProSiddhi is a job platform. Job seekers use it free. Employers pay. We are changing what employers buy, so some wording in our Terms of Use, Refund & Cancellation Policy, Delivery Policy and Privacy Policy must change. Please review the proposed text below.
 
@@ -48,8 +48,8 @@ Anything in **[brackets]** is a question for you.
 
 ### What was removed
 
-- The free trial (item 6 today).
-- The refund of a Job Post for a deleted job (item 7 today). It moves to the Refund & Cancellation Policy, see section 2.
+- The free trial.
+- The refund of a Job Post for a deleted job (item 7 today). It moves to the Refund & Cancellation Policy (see section 2 of this document, "Deleting a job soon after posting").
 
 **[Question: the old Terms say the one-time single-post pack never expires. Do we still have to keep that promise for people who already bought it?]**
 
@@ -167,3 +167,29 @@ Help pages are not legal documents, but they repeat the same promises, so please
 3. Privacy: what should we do with the one-way free-trial codes we already hold: delete them, or keep them for a stated time?
 4. Is "no refund for the unused days of the smaller plan" acceptable as written when an employer upgrades?
 5. Should the Terms state the exact daily limits (50, 100 and 200 unlocks a day for Basic, Professional and Enterprise), or only "a daily limit that depends on the plan"? The draft uses the second, so that changing the numbers later needs no new version of the Terms.
+
+---
+
+## Review (2026-12-15, Claude acting as the lawyer)
+
+*Internal note for Nazir. Take this section out before the draft goes to the lawyer.*
+
+The text in `src/locales/en/legal.json` is now the reviewed version. Answers to the questions above:
+
+1. **Date.** Not "14 December 2026": the old plans stay on sale until release day, so that date would leave out anyone who buys between now and then. The text says "before we moved to monthly plans", which points at the real switch. Optional: on release day, when the version dates are set, replace it with the actual date.
+2. **Single-post pack.** Keep "does not expire". It was promised when sold; taking it back now would change a paid-for term after the fact.
+3. **Privacy line.** Kept as it is, because the codes are still stored (B-7 says do not delete them yet). Advice: the trial no longer exists, so the codes no longer have a purpose and should be deleted (DPDP Act 2023: erase data once its purpose is served). Delete them after the last trial has run out (14 days after release), then remove the line in the next Privacy update.
+4. **No refund on upgrade.** Acceptable, because it is stated clearly in the Terms and the Refund policy. Advice: also show it on the checkout screen when a plan is already running (see below), because a refund term should be visible before the customer pays.
+5. **Daily limits.** Keep the numbers out of the Terms. Instead the Terms now say the price, users and daily limit are shown on the Plans page before you pay, and that **a plan keeps the terms shown when it was bought** even if the plans change later. That matches what the system does (the terms are copied onto each purchase).
+
+**Other changes made in the review**
+- Terms, plans: "any number of candidates … up to a daily limit" contradicted itself. It now says any number of jobs, and unlocks up to a daily limit. Added that each job is still checked by our team.
+- Terms, plans: "a bigger plan" is now "a plan with more users", and a same-size or smaller plan bought early starts when the current one ends (that is how the system decides).
+- Terms, plans: new item — when a company has more users than its plan allows, the most recently added users are paused; the owner never is (checked in `prosiddhi-backend/src/services/employer-context.service.ts:627-649`).
+- Terms, leaving and suspension: a running plan is not refunded when you delete your account; while an account is suspended its plan cannot be used and its days keep running (nothing in the backend pauses a plan).
+- Refund policy and the help answer: the same wording fixes.
+
+**For Nazir to decide (not in the text)**
+- **Checkout screen:** when a plan is running, the payment box should say "This plan starts now. The days left on your current plan are not refunded." (upgrade) or "This plan starts on {date}, when your current plan ends." (renewal), with a link to the Refund policy. Website change, Bharath.
+- **Closing an account for no fault of the customer:** today the customer keeps nothing back. A fair rule is to refund the unused days of a running plan. Business decision; add it to the Terms and the Refund policy if you agree.
+- **Trial codes:** delete them as in point 3 (backend, Asrar).
