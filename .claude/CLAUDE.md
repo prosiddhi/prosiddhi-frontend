@@ -12,15 +12,18 @@ Siblings under `c:\dev\Azkashine\Prosiddhi\`: **`prosiddhi-backend`** (the API �
 
 **The defect list is `docs/qa/defect-log.csv`** — one register, 35 rows. Out-of-date docs live in `docs/_archive/` (and `../_archive/` for the root folder) — don't treat them as current.
 
-## Where the product stands *(2026-10-05 — summary; STATUS.md wins)*
+## Where the product stands *(2026-12-21 — summary; STATUS.md wins)*
 
-Release 1 launches **21 Oct 2026**; the Android app must reach Google Play by **13 Oct**. Production (`prosiddhi.com`, `api.` and `admin.`) still runs on the old server; the move to Google Cloud has started late.
+**Live:** website + admin since 22 Oct on **Google Cloud** (`asia-south1`); Android app on Google Play (India) since 3 Nov, `1.0.0 (3)`, managed publishing on. **Production is behind staging:** everything merged since 19 Nov is on staging (`api-stg.` / `app-stg.prosiddhi.com`) only.
 
-- **Backend** — R1 work done except **security hardening (R1-BE-09)**. The queue (BE-07) moved out of R1. ⚠️ **Never `prisma db push`** — use the tracked migration commands from R1-BE-10. 🔴 While prod has `EXPOSE_OTP_IN_RESPONSE` on, a seeker/employer email reset returns the code in the reply — STATUS §6.
-- **Portal** — R1 work done except **R1-POR-02** (delete-account + help pages, privacy updates, notification settings) — Bharath, blocks the Play submission.
-- **Admin console** — no work since 15 Sep. **R1-ADM-01** (sign-in safety) and **R1-ADM-02** (reset password, release phone) — Prabhjot from 5 Oct.
-- **Mobile (Flutter, Android only in R1)** — sign-in and backend sync done; Play compliance, push, polish and the Play release in progress; blocked on the keystore, a new Google/Firebase account and D-U-N-S.
-- **SMS + WhatsApp** are built behind server switches and stay off until DLT / Meta approve — they don't block launch.
+- **Report / block / suspend (R1-10)** — merged in all four repos (backend 19–26 Nov, admin + website 20 Nov, app 21 Dec). On staging; production after QA signs off.
+- **Monthly plans** (decided 14 Dec) — Basic ₹1,999 / 1 user, Professional ₹4,999 / 3, Enterprise ₹9,999 / 7; unlimited posts + unlocks (50 / 100 / 200 a day); no trial, offers or packs. Merged in all four repos 15 Dec; on staging only. Release order: app 1.1.0 (4) on Play first, then backend + website + admin the same day. See `docs/MONETIZATION.md` §0.
+- **iPhone app** — 26 Nov target missed. Backend Sign in with Apple (B-7) and review numbers (B-9) are merged; waits on Apple approving the developer account, the iPhone Firebase / Google set-up and the Sign in with Apple button. See `../prosiddhi-mobile-app/docs/IOS-WORK-BOARD.md`.
+- **Phone OTP is mandatory at sign-up** in all three apps. Login stays password-based. Don't propose re-adding the `REQUIRE_PHONE_VERIFICATION` switch.
+- **Chat and recruiter contact** stay hidden (`CHAT_ENABLED`, `EMPLOYER_CONTACT_VISIBLE` and the `NEXT_PUBLIC_*` flags, all off).
+- **Legal** — Privacy + Terms version 2026-10-17 live (10 languages); the plan text (P-9) is in `main` and the draft for the lawyer is ready (17 Dec). Grievance Officer **Rambabu Gorantla**. Left: mailbox, lawyer review.
+- ⚠️ **Never `prisma db push`** — use `db:migrate`.
+- Day-to-day items: `../PROSIDDHI-TRACKER.md`.
 - **10 languages ship on both clients** — en · hi · ta · kn · ml · mr · gu · or · te · bn.
 
 ## Hard rules

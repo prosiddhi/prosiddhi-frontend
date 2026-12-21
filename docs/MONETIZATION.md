@@ -1,6 +1,6 @@
 # ProSiddhi — Monetization
 
-**The employer billing system: the rules, what's built, and what's still broken.** ⚠️ **2026-12-14: pricing is changing to three monthly plans — read §0 first. §1–§3 describe the model that is being replaced; they stay true until the backend tasks (B-1…B-10) are deployed.** Updated **2026-10-21** (new job-posting catalogue, price offers + launch offer — §2 and §2.1; earlier: seat bugs §6.1–6.3 fixed 2026-07-12).
+**The employer billing system: the rules, what's built, and what's still broken.** ⚠️ **2026-12-14: pricing is changing to three monthly plans — read §0 first. §1–§3 describe the model that is being replaced; they stay true until the backend tasks (B-1…B-10) are deployed** *(21 Dec: merged, on staging, not on production)*. Updated **2026-10-21** (new job-posting catalogue, price offers + launch offer — §2 and §2.1; earlier: seat bugs §6.1–6.3 fixed 2026-07-12).
 Consolidated from the former pricing docs (since removed). Verified against the code in both repos.
 
 **Model in one line:** ProSiddhi monetizes the **employer** side only — **job seekers are free forever.** Employers buy **credits** and spend them to **post jobs** and **unlock candidates**, inside time-boxed plans.
@@ -9,7 +9,7 @@ Consolidated from the former pricing docs (since removed). Verified against the 
 
 ## 0. The new model — three monthly plans *(decided by Nazir, 2026-12-14; replaces §1–§3 on release day)*
 
-**Tasks:** overview `docs/tasks/pricing-2026-12-14-overview.md` (the decisions, the shared contract, the release order) · portal `docs/tasks/portal-2026-12-14-pricing.md` (P-1…P-10). **Status:** the portal screens P-1…P-8 and the help text (P-10) are built to the new contract and fall back to the old behaviour while a field is missing; they ship the same day as the backend. Legal text (P-9) is a draft for the lawyer: `docs/tasks/legal-text-pricing-2026-12-14-DRAFT.md`.
+**Tasks:** overview `docs/tasks/pricing-2026-12-14-overview.md` (the decisions, the shared contract, the release order) · portal `docs/tasks/portal-2026-12-14-pricing.md` (P-1…P-10). **Status (21 Dec):** merged in all four repos on 15 Dec — backend PR #32, admin PR #19, website PR #105, app `c0a3d4a` (version 1.1.0 (4)). **On staging, not on production** — production still sells the old packs. ⚠️ On staging the Basic plan is set to 1 day; fix it before testing. The portal screens fall back to the old behaviour while a field is missing, and ship the same day as the backend. The legal text (P-9) is in `main` and goes live with the next website deploy; the lawyer has not seen it yet (draft: `docs/tasks/legal-text-pricing-2026-12-14-DRAFT.md`). Gaps found 20 Dec: Activate on the Inactive tab skips the plan check · "each job stays live 30 days" is misleading when the plan ends sooner · the price label is always "/ month" · the Inactive tab's empty-state text — tracker R1-32.
 
 | Plan | Code | ₹ base / month | Users | Job posts | Candidate unlocks |
 |---|---|---|---|---|---|
