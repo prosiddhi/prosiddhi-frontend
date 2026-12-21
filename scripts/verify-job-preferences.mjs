@@ -64,13 +64,9 @@ expect('needsCompanyName true is copied onto the user', sessionUserFrom({ user, 
 expect('needsCompanyName false is copied onto the user', sessionUserFrom({ user, needsCompanyName: false }).needsCompanyName, false)
 expect('a reply without needsCompanyName adds no key', 'needsCompanyName' in sessionUserFrom({ user }), false)
 expect('a non-boolean needsCompanyName is ignored', 'needsCompanyName' in sessionUserFrom({ user, needsCompanyName: 'true' }), false)
-expect(
-  'both flags land together',
-  (({ needsJobPreferences, needsCompanyName }) => [needsJobPreferences, needsCompanyName])(
-    sessionUserFrom({ user, needsJobPreferences: true, needsCompanyName: true }),
-  ),
-  [true, true],
-)
+const bothFlags = sessionUserFrom({ user, needsJobPreferences: true, needsCompanyName: true })
+expect('both flags land together: needsJobPreferences', bothFlags.needsJobPreferences, true)
+expect('both flags land together: needsCompanyName', bothFlags.needsCompanyName, true)
 expect('the reply user is not mutated', 'needsJobPreferences' in user, false)
 // (The end-to-end "login reply -> gate" checks sit below, after the gate helper they use.)
 
@@ -275,7 +271,17 @@ expect('the preferences route is one fixed path', routes.JOB_PREFERENCES_ROUTE, 
 globalThis.window = { location: { origin: 'https://prosiddhi.test' } }
 expect('returnUrl to the preferences page is refused as a destination', routes.destinationAfterAuth('JOB_SEEKER', '/complete-profile'), '/home')
 expect('a real returnUrl survives', routes.destinationAfterAuth('JOB_SEEKER', '/job-feed?x=1'), '/job-feed?x=1')
+// The company-name page is never a landing page after sign-in, or a login would end on it.
+expect(
+  'returnUrl to the company-name page is refused as a destination',
+  routes.destinationAfterAuth('EMPLOYER_BUSINESS', routes.COMPANY_NAME_ROUTE),
+  '/employer',
+)
 delete globalThis.window
+// The gate leaves the company-name page alone, or it would redirect that page to itself.
+const { isFocusedEmployerRoute } = loadLib('employerNav')
+expect('the company-name page is a focused employer route', isFocusedEmployerRoute(routes.COMPANY_NAME_ROUTE), true)
+expect('the employer dashboard is not a focused route', isFocusedEmployerRoute('/employer'), false)
 // Every seeker-only page is either gated or deliberately not
 const APP = path.join(ROOT, 'src', 'app')
 // faq and guides are help pages: they stay open to a signed-in seeker who has not finished job

@@ -1,4 +1,4 @@
-import { ApiError, type AuthUser, type SeekerProfile } from '@/lib/api'
+import { ApiError, withSessionFlags, type AuthUser, type SeekerProfile } from '@/lib/api'
 import { JOB_PREFERENCES_ROUTE } from '@/lib/routes'
 
 // A seeker with no home city, sector or job title. The BE sends the flag beside `user` in a
@@ -23,12 +23,7 @@ export function sessionUserFrom(result: {
   needsJobPreferences?: boolean
   needsCompanyName?: boolean
 }): AuthUser {
-  const { needsJobPreferences, needsCompanyName } = result
-  return {
-    ...result.user,
-    ...(typeof needsJobPreferences === 'boolean' && { needsJobPreferences }),
-    ...(typeof needsCompanyName === 'boolean' && { needsCompanyName }),
-  }
+  return withSessionFlags(result.user, result)
 }
 
 /**

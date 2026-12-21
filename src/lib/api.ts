@@ -564,18 +564,8 @@ async function runRestore(): Promise<RestoreOutcome> {
 
     accessToken = token
     sessionRole = user.role
-    const needsJobPreferences = data?.needsJobPreferences
-    const needsCompanyName = data?.needsCompanyName
-    return {
-      kind: 'ok',
-      token,
-      // Same as sessionUserFrom() does for a login reply: the flags ride beside `user`.
-      user: {
-        ...user,
-        ...(typeof needsJobPreferences === 'boolean' && { needsJobPreferences }),
-        ...(typeof needsCompanyName === 'boolean' && { needsCompanyName }),
-      },
-    }
+    // Same as sessionUserFrom() does for a login reply: the flags ride beside `user`.
+    return { kind: 'ok', token, user: withSessionFlags(user, data ?? {}) }
   } catch {
     return { kind: 'unavailable' }
   } finally {
@@ -898,6 +888,24 @@ export interface AuthUser {
    * Absent on a session stored before this field existed: read as false.
    */
   needsCompanyName?: boolean
+}
+
+/**
+ * `user` plus the session flags the BE sends beside it (login and refresh replies). A flag is
+ * copied only when it is a real boolean, so a reply without one (an older BE) leaves the stored
+ * value alone. The one place that rule lives: a new flag is added here, and both the login path
+ * (`sessionUserFrom`) and the refresh path (`runRestore`) pick it up.
+ */
+export function withSessionFlags(
+  user: AuthUser,
+  reply: { needsJobPreferences?: unknown; needsCompanyName?: unknown },
+): AuthUser {
+  const { needsJobPreferences, needsCompanyName } = reply
+  return {
+    ...user,
+    ...(typeof needsJobPreferences === 'boolean' && { needsJobPreferences }),
+    ...(typeof needsCompanyName === 'boolean' && { needsCompanyName }),
+  }
 }
 
 export interface LoginResult {

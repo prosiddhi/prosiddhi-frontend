@@ -32,8 +32,9 @@ function CompanyNameContent() {
   const [saving, setSaving] = useState(false)
 
   // Nothing to ask (a confirmed `false`, or not a business owner): leave. This is also what
-  // carries the owner on after a save, once updateUser has stored the answer.
-  const done = user?.needsCompanyName !== true
+  // carries the owner on after a save, once updateUser has stored the answer. No user at all
+  // (logging out) is not "done": logout is already on its way to /login.
+  const done = !!user && user.needsCompanyName !== true
   useEffect(() => {
     if (done) router.replace(destinationAfterAuth(user?.role, returnUrl))
   }, [done, user?.role, returnUrl, router])
