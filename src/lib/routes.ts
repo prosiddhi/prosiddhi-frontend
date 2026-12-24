@@ -23,8 +23,14 @@ export const CHANGE_PASSWORD_ROUTE = '/change-password'
  */
 export const JOB_PREFERENCES_ROUTE = '/complete-profile'
 
+/**
+ * The "what is your company called" screen. A business-employer owner with no company name
+ * (`needsCompanyName`, e.g. a Google sign-up) is sent here by CompanyNameGate.
+ */
+export const COMPANY_NAME_ROUTE = '/employer/company-name'
+
 /** Not a place to send someone who has just signed in. `/` is the landing page. */
-const AUTH_SCREENS = new Set(['/', '/login', CHANGE_PASSWORD_ROUTE, JOB_PREFERENCES_ROUTE])
+const AUTH_SCREENS = new Set(['/', '/login', CHANGE_PASSWORD_ROUTE, JOB_PREFERENCES_ROUTE, COMPANY_NAME_ROUTE])
 
 /**
  * The login page, set to send the person back to `returnPath` afterwards. /login
